@@ -28,6 +28,11 @@ ready(() => {
     void import('./reveal').then((m) => m.initReveal());
     void import('./showcase').then((m) => m.initShowcase());
   }
+  // снег на всём сайте («Праздники»): холст стоит на странице, модуль грузится только в его окне
+  const snow = document.querySelector<HTMLCanvasElement>('canvas.site-snow');
+  if (snow && Date.now() >= Number(snow.dataset.from) && Date.now() < Number(snow.dataset.to)) {
+    void import('./snow').then((m) => m.initSnow(snow));
+  }
   // вошли в админку — панель администратора (модуль грузится только им)
   if (/(?:^|;\s*)mtpk_bar=1/.test(document.cookie)) void import('./admin-bar').then((m) => m.mountAdminBar());
   // справочник режимов термообработки (Практикум): поиск, фильтр, пример расчёта — модуль только этой статьи

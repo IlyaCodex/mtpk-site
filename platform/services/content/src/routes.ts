@@ -699,12 +699,14 @@ export async function adminRoutes(base: FastifyInstance, deps: Deps) {
     { schema: { tags: ['Админка: настройки'], summary: 'Сохранить праздники', body: holidaySettings, security: ADMIN } },
     async (req) => {
       const by = typeof req.headers['x-admin-user'] === 'string' ? req.headers['x-admin-user'] : null;
+      const before = await store.holidays();
       const value = req.body as Prisma.InputJsonValue;
       await db.setting.upsert({ where: { key: 'holidays' }, create: { key: 'holidays', value, updatedBy: by }, update: { value, updatedBy: by } });
       await store.purgeHolidays();
-      // праздничная шапка — только на главной
-      await notifyWeb(['/']);
-      return { ok: true };
+      // праздничная шапка — только на главной; снег на сайте — на всех страницах (холст в каждой)
+      const snowChanged = JSON.stringify(before.snow) !== JSON.stringify(req.body.snow);
+      await notifyWeb(snowChanged ? 'all' : ['/']);
+      return { ok: true, pages: snowChanged ? 'all' : 'home' };
     },
   );
 

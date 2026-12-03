@@ -1,9 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { buttonDesignHtml } from '@mtpk/content-kit/design';
 import { activeNavFor } from '@mtpk/content-kit/page-meta';
-import type { SiteSettings } from '@mtpk/content-model';
+import type { SiteSettings, SnowWindow } from '@mtpk/content-model';
 import { CookieConsent } from '@/components/CookieConsent';
 import { CoreAssets } from '@/components/SiteHead';
+import { SiteSnow } from '@/components/SiteSnow';
 import { SiteScripts } from '@/components/SiteScripts';
 import { Drawer } from '@/components/layout/Drawer';
 import { Footer } from '@/components/layout/Footer';
@@ -44,9 +45,10 @@ function insertBefore(html: string, re: RegExp, fallback: RegExp, chunk: string)
  * компании и общие стили до стилей статьи (core.css) и после них (core-end.css); в конце
  * <body> — общий модуль сайта и счётчики (SiteScripts); на <html> — оформление
  * кнопок из настроек. Пункты меню, контакты и подвал правятся в админке
- * «Шапка, меню, контакты» — и сразу меняются везде.
+ * «Шапка, меню, контакты» — и сразу меняются везде. snow — снег на всём сайте
+ * («Праздники»): его холст — вместе с подвалом.
  */
-export function withSiteChrome(html: string, settings: SiteSettings, path: string): string {
+export function withSiteChrome(html: string, settings: SiteSettings, path: string, snow: SnowWindow | null = null): string {
   if (!hasSiteChrome(html)) return html;
   const site = clientModuleUrl('site');
   const modules = site ? [site] : [];
@@ -58,6 +60,7 @@ export function withSiteChrome(html: string, settings: SiteSettings, path: strin
       <Footer settings={settings} />
       <Drawer settings={settings} />
       <CookieConsent />
+      <SiteSnow snow={snow} />
     </>,
   );
   const scripts = renderToStaticMarkup(<SiteScripts modules={modules} legacy={[]} />);

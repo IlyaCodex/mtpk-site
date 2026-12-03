@@ -1,9 +1,10 @@
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import { heroPreload } from '@mtpk/content-kit/hero-css';
 import { activeNavFor } from '@mtpk/content-kit/page-meta';
-import { activeHoliday, nextHolidayChange, type Block } from '@mtpk/content-model';
+import { activeHoliday, nextHolidayChange, snowWindow, type Block } from '@mtpk/content-model';
 import { Blocks, buildRenderContext, holidayImageHints, preloadHints } from '@mtpk/ui';
 import { CookieConsent } from '@/components/CookieConsent';
+import { SiteSnow } from '@/components/SiteSnow';
 import { Viewport } from '@/components/Viewport';
 import { Drawer } from '@/components/layout/Drawer';
 import { Footer } from '@/components/layout/Footer';
@@ -24,7 +25,8 @@ export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback
 export const getStaticProps: GetStaticProps<SitePageProps> = async ({ params }) => {
   const path = slugToPath(params?.slug as string[] | undefined);
   const home = path === '/';
-  const [page, settings, site, holidays] = await Promise.all([getPage(path), getSettings(), getSiteData(), home ? getHolidays() : null]);
+  // «Праздники» — всем страницам: снег на сайте (у главной ещё и праздничная обложка)
+  const [page, settings, site, holidays] = await Promise.all([getPage(path), getSettings(), getSiteData(), getHolidays()]);
   if (!page || page.kind !== 'page') return { notFound: true, revalidate: 60 };
   const blocks = page.blocks as Block[];
   // главная в дни праздника — праздничная обложка (раздел «Праздники»): баннер предзагружается вместо фото обложки
@@ -45,6 +47,7 @@ export const getStaticProps: GetStaticProps<SitePageProps> = async ({ params }) 
       activeNav: activeNavFor(path) ?? null,
       home,
       holiday,
+      snow: snowWindow(holidays, now),
       head: {
         path: page.path,
         title: page.title,
@@ -69,7 +72,7 @@ export const getStaticProps: GetStaticProps<SitePageProps> = async ({ params }) 
 };
 
 /** Любая страница сайта: шапка, блоки страницы (React-компоненты @mtpk/ui), подвал. */
-export default function SitePage({ path, blocks, settings, site, activeNav, holiday }: SitePageProps) {
+export default function SitePage({ path, blocks, settings, site, activeNav, holiday, snow }: SitePageProps) {
   return (
     <>
       <Viewport />
@@ -80,6 +83,7 @@ export default function SitePage({ path, blocks, settings, site, activeNav, holi
       <Footer settings={settings} />
       <Drawer settings={settings} />
       <CookieConsent />
+      <SiteSnow snow={snow} />
     </>
   );
 }

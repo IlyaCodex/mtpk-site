@@ -10,10 +10,12 @@ import {
   localParts,
   nearestWindow,
   ruleLabel,
+  snowWindow,
   type Holiday,
   type HolidayEffect,
   type HolidayRule,
   type HolidaySettings,
+  type SiteSnow,
 } from '@mtpk/content-model';
 import { Icon } from '@/components/icons';
 import { fileSrc, MediaInput } from '@/components/media';
@@ -116,9 +118,13 @@ export function HolidaysEditor({ initial }: { initial: HolidaySettings }) {
     }
     setSaving(true);
     try {
-      await api('content/holidays', { method: 'PUT', json: parsed.data });
+      const res = await api<{ ok: boolean; pages?: 'all' | 'home' }>('content/holidays', { method: 'PUT', json: parsed.data });
       setSaved(JSON.stringify(value));
-      toast.ok('Праздники сохранены — главная обновится в течение минуты');
+      toast.ok(
+        res?.pages === 'all'
+          ? 'Праздники сохранены — снег на сайте обновится на всех страницах за несколько минут'
+          : 'Праздники сохранены — главная обновится в течение минуты',
+      );
     } catch (err) {
       toast.error(err);
     } finally {
@@ -220,11 +226,58 @@ export function HolidaysEditor({ initial }: { initial: HolidaySettings }) {
             <input className="field" value={value.signature} onChange={(e) => setValue((v) => ({ ...v, signature: e.target.value }))} placeholder="Команда «УралИндуктор»" />
             <p className="mt-1.5 text-xs text-slate-500">Одна для всех праздников; пусто — без подписи.</p>
           </Card>
+          <SnowCard snow={value.snow} now={now} onChange={(snow) => setValue((v) => ({ ...v, snow }))} />
         </div>
 
         {current ? <HolidayForm key={current.id} h={current} now={now} signature={value.signature} onChange={update} onRemove={remove} /> : null}
       </div>
     </div>
+  );
+}
+
+/** Снег на всём сайте: выключатель и период каждый год (время ЕКБ); подпись — когда идёт или начнётся. */
+function SnowCard({ snow, now, onChange }: { snow: SiteSnow; now: number; onChange: (snow: SiteSnow) => void }) {
+  const w = snowWindow({ snow: { ...snow, enabled: true } }, now);
+  const active = snow.enabled && w !== null && w.start <= now && now < w.end;
+  const date = (key: 'from' | 'to') => (
+    <div className="flex items-center gap-2">
+      <input
+        type="number"
+        min={1}
+        max={31}
+        className="field w-20"
+        value={snow[key].day}
+        onChange={(e) => onChange({ ...snow, [key]: { ...snow[key], day: Math.min(31, Math.max(1, Number(e.target.value) || 1)) } })}
+      />
+      <select className="field w-auto" value={snow[key].month} onChange={(e) => onChange({ ...snow, [key]: { ...snow[key], month: Number(e.target.value) } })}>
+        {MONTHS.map((m, i) => (
+          <option key={m} value={i + 1}>
+            {m.toLowerCase()}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+  return (
+    <Card
+      title="Снег на всём сайте"
+      actions={
+        <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+          <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={snow.enabled} onChange={(e) => onChange({ ...snow, enabled: e.target.checked })} />
+          Включён
+        </label>
+      }
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="С">{date('from')}</Field>
+        <Field label="По (включительно)">{date('to')}</Field>
+      </div>
+      <p className="mt-2 text-xs text-slate-500">
+        {!snow.enabled ? 'Выключен — снега на сайте нет. ' : active ? `Идёт сейчас, до ${fmt(w!.end - 60_000)} (время ЕКБ). ` : w ? `Начнётся ${fmt(w.start)} (время ЕКБ). ` : ''}
+        Каждый год в эти дни: падающий снег на всех страницах сайта и в статьях Практикума, сквозь него всё нажимается; на праздничной
+        обложке главной второй снег не рисуется.
+      </p>
+    </Card>
   );
 }
 

@@ -131,3 +131,20 @@ section.hero--holiday {
   .hero--holiday .hero__holiday-img { animation: none; }
   .hero--holiday .hero__fx { display: none; }
 }
+
+/* Снег на всём сайте («Праздники» → «Снег на всём сайте», client/snow.ts): холст поверх страницы и шапки,
+   ниже затемнения, окон, просмотра фото, поиска и мобильного меню; сквозь него щёлкается. Без скрипта не виден. */
+.site-snow {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: calc(var(--z-sticky, 200) + 50);
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+.site-snow.is-on { opacity: 1; }
+@media print, (prefers-reduced-motion: reduce) {
+  .site-snow { display: none; }
+}

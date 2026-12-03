@@ -331,9 +331,16 @@ function run(canvas: HTMLCanvasElement, kind: Kind): void {
   canvas.classList.add('is-on');
 }
 
+/** Снег на всём сайте уже идёт (холст .site-snow в своём окне) — второй снег на обложке не нужен. */
+function siteSnowOn(): boolean {
+  const s = document.querySelector<HTMLCanvasElement>('canvas.site-snow');
+  const now = Date.now();
+  return Boolean(s) && now >= Number(s!.dataset.from) && now < Number(s!.dataset.to);
+}
+
 if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   for (const canvas of document.querySelectorAll<HTMLCanvasElement>('canvas.hero__fx[data-fx]')) {
     const kind = canvas.dataset.fx as Kind;
-    if (KINDS.includes(kind)) run(canvas, kind);
+    if (KINDS.includes(kind) && !(kind === 'snow' && siteSnowOn())) run(canvas, kind);
   }
 }

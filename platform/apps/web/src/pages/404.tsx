@@ -1,24 +1,27 @@
 import type { GetStaticProps } from 'next';
-import type { SiteSettings } from '@mtpk/content-model';
+import { snowWindow, type SiteSettings, type SnowWindow } from '@mtpk/content-model';
 import { CookieConsent } from '@/components/CookieConsent';
+import { SiteSnow } from '@/components/SiteSnow';
 import { Viewport } from '@/components/Viewport';
 import { Drawer } from '@/components/layout/Drawer';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
-import { getPage, getSettings } from '@/lib/content';
+import { getHolidays, getPage, getSettings } from '@/lib/content';
 import { pageModules, type DocumentProps } from '@/lib/page-props';
 import { NOT_FOUND_PAGE } from '@/lib/seo';
 
 export const config = { unstable_runtimeJS: false };
 
-type Props = DocumentProps & { settings: SiteSettings };
+type Props = DocumentProps & { settings: SiteSettings; snow: SnowWindow | null };
 
 // Каркас страницы 404 — стили главной, без её LCP-картинки и разметки.
 export const getStaticProps: GetStaticProps<Props> = async () => {
-  const [home, settings] = await Promise.all([getPage('/').catch(() => null), getSettings()]);
+  const [home, settings, holidays] = await Promise.all([getPage('/').catch(() => null), getSettings(), getHolidays()]);
   return {
     props: {
       settings,
+      // снег на всём сайте («Праздники») — и на странице 404
+      snow: snowWindow(holidays, Date.now()),
       home: false,
       head: {
         ...NOT_FOUND_PAGE,
@@ -36,7 +39,7 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
   };
 };
 
-export default function NotFound({ settings }: Props) {
+export default function NotFound({ settings, snow }: Props) {
   return (
     <>
       <Viewport />
@@ -64,6 +67,7 @@ export default function NotFound({ settings }: Props) {
       <Footer settings={settings} />
       <Drawer settings={settings} />
       <CookieConsent />
+      <SiteSnow snow={snow} />
     </>
   );
 }

@@ -149,7 +149,10 @@
   `lib/qr.ts`, проверка при входе — `lib/two-factor.ts`.
 - Праздничные баннеры главной (расписание, баннеры, поздравления, эффекты) — админка «Праздники»; модель и даты —
   `packages/content-model/src/holidays.ts`, шапка — `packages/ui/src/blocks/HomeHero.tsx`, эффекты —
-  `apps/web/src/client/holiday-fx.ts`, стили — `apps/web/src/styles/holiday.css`.
+  `apps/web/src/client/holiday-fx.ts`, стили — `apps/web/src/styles/holiday.css`. Снег на всём сайте (там же, карточка
+  «Снег на всём сайте»: выключатель и период каждый год, `snowWindow`) — холст `components/SiteSnow.tsx` на каждой странице,
+  в 404 и статьях Практикума, рисует `client/snow.ts` (грузит общий модуль, только в окне по часам браузера); смена
+  настройки перегенерирует все страницы.
 - Калькуляторы расчёта (`/kalkulyatory/`, вкладки `#plavka`, `#drob`, `#hts`) — блок `calculators`: поля и формулы —
   `content-kit/calculators.ts` (по пакету подрядчика `Desktop/Калькуляторы`), модели с паспортными значениями — из
   каталога, `content-kit/calculator-equipment.ts` (печи и дробемёты — индекс сравнения, смесители ХТС — таблицы моделей

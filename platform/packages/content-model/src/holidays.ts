@@ -65,11 +65,29 @@ export const holiday = z.object({
 });
 export type Holiday = z.infer<typeof holiday>;
 
+/** День месяца без года: начало и конец периода, повторяется каждый год. */
+const dayMonth = z.object({ day: z.number().int().min(1).max(31), month: z.number().int().min(1).max(12) });
+export type DayMonth = z.infer<typeof dayMonth>;
+
+/**
+ * Снег на всех страницах сайта (не только на праздничной обложке главной): период каждый год —
+ * с даты «с» 00:00 по дату «по» включительно, время ЕКБ; период может переходить через Новый год.
+ */
+export const siteSnow = z.object({
+  enabled: z.boolean().default(false),
+  from: dayMonth.default({ day: 1, month: 12 }),
+  to: dayMonth.default({ day: 14, month: 1 }),
+});
+export type SiteSnow = z.infer<typeof siteSnow>;
+export const DEFAULT_SITE_SNOW: SiteSnow = { enabled: false, from: { day: 1, month: 12 }, to: { day: 14, month: 1 } };
+
 export const holidaySettings = z.object({
   /** общий выключатель праздничных баннеров */
   enabled: z.boolean().default(true),
   signature: text('Подпись под поздравлением').default('Команда «УралИндуктор»'),
   items: z.array(holiday),
+  /** снег на всём сайте — своя настройка, от баннеров не зависит */
+  snow: siteSnow.default(DEFAULT_SITE_SNOW),
 });
 export type HolidaySettings = z.infer<typeof holidaySettings>;
 
@@ -199,6 +217,32 @@ export function activeHoliday(s: HolidaySettings | null | undefined, now: number
   return best ? toActiveHoliday(best.h, best.w, s.signature) : null;
 }
 
+/** Окно снега на сайте, мс UTC: конец — после последней минуты дня «по». */
+export interface SnowWindow {
+  start: number;
+  end: number;
+}
+
+/**
+ * Окно снега на сайте, которое идёт сейчас, или ближайшее следующее; null — снег выключен.
+ * Страница несёт окно с собой, а снег включает браузер по своим часам: собранной раньше
+ * странице не нужно перегенерироваться к началу и концу периода.
+ */
+export function snowWindow(s: Pick<HolidaySettings, 'snow'> | null | undefined, now: number): SnowWindow | null {
+  const snow = s?.snow;
+  if (!snow?.enabled) return null;
+  const at = (y: number, dm: DayMonth): LocalDate => ({ y, m: dm.month, d: Math.min(dm.day, daysIn(y, dm.month)) });
+  // «по» раньше «с» в году — период через Новый год: 1 декабря — 14 января
+  const wraps = snow.to.month < snow.from.month || (snow.to.month === snow.from.month && snow.to.day < snow.from.day);
+  const y = localParts(now).y;
+  for (const year of [y - 1, y, y + 1]) {
+    const start = instant(at(year, snow.from), 0, '00:00');
+    const end = instant(at(wraps ? year + 1 : year, snow.to), 1, '00:00');
+    if (end > now) return { start, end };
+  }
+  return null;
+}
+
 /** Ближайшая смена праздничной шапки (включение или выключение), мс UTC; null — праздников нет. */
 export function nextHolidayChange(s: HolidaySettings | null | undefined, now: number): number | null {
   if (!s?.enabled) return null;
@@ -223,6 +267,7 @@ const until = (daysAfter: number, t = '23:59') => ({ daysAfter, time: t });
 export const DEFAULT_HOLIDAYS: HolidaySettings = {
   enabled: true,
   signature: 'Команда «УралИндуктор»',
+  snow: DEFAULT_SITE_SNOW,
   items: [
     {
       id: 'new-year',

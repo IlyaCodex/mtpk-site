@@ -1,4 +1,4 @@
-import { walkBlocks, type ActiveHoliday, type Block, type SiteSettings } from '@mtpk/content-model';
+import { walkBlocks, type ActiveHoliday, type Block, type SiteSettings, type SnowWindow } from '@mtpk/content-model';
 import type { SiteDataDto } from '@mtpk/shared/contracts';
 import type { HeadPage } from '@/components/SiteHead';
 import { clientModuleUrl, type ClientModule } from './assets';
@@ -25,6 +25,8 @@ export interface SitePageProps extends DocumentProps {
   activeNav: string | null;
   /** праздник на главной (раздел «Праздники»): праздничный вид обложки */
   holiday: ActiveHoliday | null;
+  /** снег на всём сайте («Праздники»): окно, в котором его рисует браузер */
+  snow: SnowWindow | null;
 }
 
 /** Какие клиентские модули нужны странице — по её блокам (и праздничному эффекту обложки главной). */
