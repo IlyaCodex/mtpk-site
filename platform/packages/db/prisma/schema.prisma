@@ -240,6 +240,8 @@ model StockItem {
   priceFrom Boolean  @default(false) @map("price_from")
   /// пояснение к цене в одну строку: «с НДС», «за комплект»
   priceNote String?  @map("price_note")
+  /// цена в юанях: рубли (price) считает контент-сервис по курсу юаня, до тысяч (админка «Курс юаня»)
+  priceCny  Int?     @map("price_cny")
   note      String?
   title     String?
   image     String?

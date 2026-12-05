@@ -4,3 +4,4 @@ export * from './page.ts';
 export * from './settings.ts';
 export * from './holidays.ts';
 export * from './photo-reports.ts';
+export * from './currency.ts';

@@ -15,6 +15,7 @@ const NAV: (NavItem & { area?: Area })[] = [
   { href: '/photo-reports', label: 'Фотоотчёты', icon: 'camera', area: 'content', group: 'Сайт' },
   { href: '/settings', label: 'Шапка, меню, контакты', icon: 'settings', area: 'content', group: 'Настройки сайта' },
   { href: '/holidays', label: 'Праздники', icon: 'gift', area: 'content', group: 'Настройки сайта' },
+  { href: '/cny-rate', label: 'Курс юаня', icon: 'money', area: 'content', group: 'Настройки сайта' },
   { href: '/redirects', label: 'Редиректы', icon: 'redirects', area: 'content', group: 'Настройки сайта' },
   { href: '/leads', label: 'Заявки', icon: 'leads', area: 'leads', group: 'Продажи' },
   { href: '/mailing', label: 'Email-рассылки', icon: 'letter', area: 'mailing', group: 'Продажи' },

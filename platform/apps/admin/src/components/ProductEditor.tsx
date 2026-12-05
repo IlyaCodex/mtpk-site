@@ -4,8 +4,10 @@ import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
 import { api } from '@/lib/client-api';
 import { plain, type ProductEntity, type StockPrice } from '@/lib/catalog';
+import { cnyInput, rubOf, useCnyRate } from '@/lib/cny';
 import { BlockList, type BlockData, type BlockSchemas } from './BlockList';
 import { ProductCardFields, productCardBody, type Option, type ProductCardDraft, type SubOption } from './catalog-forms';
+import { CnyHint, CurrencySwitch } from './currency-switch';
 import { EditorContext } from './editor-context';
 import { EditorHeader, type Crumb } from './EditorHeader';
 import { GalleryField, type Photo } from './gallery-field';
@@ -30,6 +32,8 @@ type Hero = {
   price?: string;
   /** цена, ₽ */
   amount?: number;
+  /** цена, ¥: рубли (amount) — по курсу юаня, до тысяч */
+  amountCny?: number;
   amountFrom?: boolean;
   priceNote?: string;
   keyspecs: { num: string; label: string }[];
@@ -346,26 +350,55 @@ const priceText = (price: number, from?: boolean) => `${from ? 'от ' : ''}${pr
 /**
  * Цена товара: сумма в рублях (на странице — крупно, с «от» и пояснением, и в разметке для поисковиков);
  * пусто — надпись «Цена — по запросу». У позиции «Наличия на складе» с ценой страница показывает её.
+ * Цену можно задать в юанях (переключатель ₽ / ¥): рубли — по курсу юаня, до тысяч; при смене курса —
+ * пересчитываются сами (контент-сервис).
  */
 function PriceFields({ hero, setHero, stockPrice }: { hero: Hero; setHero: (patch: Partial<Hero>) => void; stockPrice?: StockPrice }) {
+  const cny = useCnyRate();
+  const [inCny, setInCny] = useState(hero.amountCny !== undefined);
   // вставленное «4 200 000 ₽» — тоже цена: берём цифры до копеек
   const setAmount = (text: string) => {
     const amount = Number(text.split(/[.,]/)[0].replace(/\D/g, ''));
     setHero(amount > 0 ? { amount } : { amount: undefined, amountFrom: undefined });
+  };
+  // юани: рубли сразу по курсу (окончательно их посчитает сервис при сохранении)
+  const setYuan = (text: string) => {
+    const amountCny = cnyInput(text);
+    setHero(amountCny ? { amountCny, amount: rubOf(amountCny, cny?.rate) ?? hero.amount } : { amountCny: undefined, amount: undefined, amountFrom: undefined });
+  };
+  // в юани: рублёвая цена уходит (вернётся, если юани так и не ввели); обратно в рубли после юаней —
+  // остаётся последняя сумма по курсу, дальше она сама не меняется
+  const rubBefore = useRef<Pick<Hero, 'amount' | 'amountFrom'> | null>(null);
+  const switchCurrency = (toCny: boolean) => {
+    setInCny(toCny);
+    if (toCny) {
+      if (hero.amountCny) return;
+      rubBefore.current = { amount: hero.amount, amountFrom: hero.amountFrom };
+      setHero({ amount: undefined, amountFrom: undefined });
+    } else if (hero.amountCny) setHero({ amountCny: undefined });
+    else if (rubBefore.current) setHero(rubBefore.current);
   };
   const note = hero.priceNote ? plain(hero.priceNote) : '';
   return (
     <div className="space-y-2">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <Label>Цена, ₽</Label>
+          <div className="mb-1 flex items-center justify-between gap-3">
+            <span className="text-sm font-medium text-slate-700">{inCny ? 'Цена, ¥' : 'Цена, ₽'}</span>
+            <CurrencySwitch cny={inCny} onChange={switchCurrency} />
+          </div>
           <div className="flex items-center gap-3">
-            <input className="field" inputMode="numeric" aria-label="Цена, ₽" value={hero.amount ?? ''} placeholder="Например: 4200000" onChange={(e) => setAmount(e.target.value)} />
+            {inCny ? (
+              <input className="field" inputMode="numeric" aria-label="Цена, ¥" value={hero.amountCny ?? ''} placeholder="Например: 141900" onChange={(e) => setYuan(e.target.value)} />
+            ) : (
+              <input className="field" inputMode="numeric" aria-label="Цена, ₽" value={hero.amount ?? ''} placeholder="Например: 4200000" onChange={(e) => setAmount(e.target.value)} />
+            )}
             <label className={cx('inline-flex shrink-0 items-center gap-2 text-sm', hero.amount ? 'text-slate-700' : 'text-slate-400')}>
               <input type="checkbox" checked={Boolean(hero.amountFrom)} disabled={!hero.amount} onChange={(e) => setHero({ amountFrom: e.target.checked || undefined })} />
               «от»
             </label>
           </div>
+          {inCny && <CnyHint rub={hero.amountCny ? hero.amount : undefined} rate={cny} />}
         </div>
         <label className="block">
           <Label hint="(рядом с ценой, необязательно)">Пояснение к цене</Label>

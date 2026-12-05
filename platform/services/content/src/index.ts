@@ -4,6 +4,7 @@
  */
 import { activeHoliday } from '@mtpk/content-model';
 import { CONTENT_STREAM, consumeEvents, createLogger, createRedis, JsonCache, startService } from '@mtpk/shared';
+import { refreshCnyRate } from './cny.ts';
 import { createDb } from './db.ts';
 import { env } from './env.ts';
 import { ContentStore } from './store.ts';
@@ -78,6 +79,13 @@ const holidayTimer = setInterval(() => {
   })();
 }, 30_000);
 holidayTimer.unref();
+
+// Цены в юанях (админка «Курс юаня»): курс ЦБ — вскоре после запуска и раз в час; сменился — рубли пересчитываются,
+// изменённые страницы сайт перегенерирует. ЦБ не ответил — цены остаются по прежнему курсу.
+const cnyTick = () =>
+  void refreshCnyRate({ db, store, log, notifyWeb }).catch((err) => log.warn({ err: (err as Error).message }, 'курс юаня ЦБ не получен — цены по прежнему курсу'));
+setTimeout(cnyTick, 20_000).unref();
+setInterval(cnyTick, 60 * 60_000).unref();
 
 // Массовое изменение контента (событие content.reindex) — сбрасываем весь кеш, даже если
 // отправитель не достучался до HTTP-эндпоинта.

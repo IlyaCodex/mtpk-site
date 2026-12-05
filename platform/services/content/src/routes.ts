@@ -25,6 +25,8 @@ import {
   block as blockSchema,
   BLOCK_LABELS,
   BLOCK_SCHEMAS,
+  cnyRate,
+  RUB_STEP,
   holiday as holidaySchema,
   holidaySettings,
   nearestWindow,
@@ -39,8 +41,9 @@ import {
 } from '@mtpk/content-model';
 import { renderBlocksMarked, renderBlocksToHtml, renderFormSlots } from '@mtpk/ui/server';
 import { catalogNodes } from './catalog.ts';
-import { catalogAdminRoutes, catalogPageGuard } from './catalog-admin.ts';
+import { catalogAdminRoutes, catalogPageGuard, claimPath } from './catalog-admin.ts';
 import { catalogDependents, loadCatalog } from './catalog-data.ts';
+import { applyCnyRate, refreshCnyRate, stockRub, withCnyPrices } from './cny.ts';
 import { orNotFound, Prisma, type Db } from './db.ts';
 import { scriptJs, storeScripts } from './scripts.ts';
 import type { ContentStore } from './store.ts';
@@ -177,6 +180,7 @@ const stockInput = z
           qty: z.number().int().min(0).nullable().optional(),
           shipping: z.string().nullable().optional().describe('Срок отгрузки'),
           price: z.number().int().min(0).nullable().optional().describe('Цена, ₽ (нет — «по запросу»)'),
+          priceCny: z.number().int().positive().nullable().optional().describe('Цена, ¥: рубли (price) считаются по курсу юаня, до тысяч'),
           priceFrom: z.boolean().optional().describe('«от» перед ценой'),
           priceNote: z.string().max(80).nullable().optional().describe('Пояснение к цене: «с НДС»'),
           note: z.string().nullable().optional().describe('Примечание для себя (на сайт не выводится)'),
@@ -418,7 +422,10 @@ export async function adminRoutes(base: FastifyInstance, deps: Deps) {
       .filter((b) => b.trim())
       .map((css) => classifyStyleBlock(css.trim().startsWith('<style') ? css : `<style>${css}</style>`));
     // style="" в HTML-блоках → классы, их CSS — файлом стилей страницы (последним)
-    const { blocks, rules } = extractBlocksInlineStyles(input.blocks);
+    const extracted = extractBlocksInlineStyles(input.blocks);
+    const { rules } = extracted;
+    // цена в юанях — рубли в карточке товара по действующему курсу (до тысяч)
+    const { blocks } = withCnyPrices(extracted.blocks, cnyRate(await store.cnyRateSettings()));
     // скрипты — собрать до записи страницы: ошибка в коде — отказ, страница не меняется
     await storeScripts(db, blocks);
     if (rules.size) styleRows.push(classifyStyleBlock(`<style>${rulesToCss(rules)}</style>`));
@@ -453,8 +460,11 @@ export async function adminRoutes(base: FastifyInstance, deps: Deps) {
       // правка в админке — отметка для сводки «Изменено в админке»
       const extraMeta = { ...(prev.extraMeta as Record<string, unknown>), source: 'admin' };
       await db.page.update({ where: { id }, data: { ...values, extraMeta } });
+      // страница переехала на новый адрес — старое правило переадресации с него её не перекрывает
+      if (prev.path !== path) await claimPath(db, path);
       return { id, paths: prev.path === path ? [path] : [prev.path, path] };
     }
+    await claimPath(db, path);
     const row = await db.page.create({ data: { ...values, publishedAt: now, extraMeta: { source: 'admin' } }, select: { id: true } });
     return { id: row.id, paths: [path] };
   };
@@ -522,6 +532,7 @@ export async function adminRoutes(base: FastifyInstance, deps: Deps) {
       const { title, description = null, noindex, status, template } = req.body;
       const body = setDocMeta(req.body.body, { title, description, noindex });
       const now = new Date();
+      await claimPath(db, path);
       const row = await db.page.create({
         data: {
           path,
@@ -823,7 +834,10 @@ export async function adminRoutes(base: FastifyInstance, deps: Deps) {
       },
     },
     async (req) => {
-      const { groups, items } = req.body;
+      const { groups } = req.body;
+      // цена в юанях — рубли по действующему курсу (до тысяч): их и видит сайт
+      const rate = cnyRate(await store.cnyRateSettings());
+      const items = req.body.items.map((it) => ({ ...it, price: stockRub(it.price, it.priceCny, rate) }));
       // что видно за пределами страниц склада: бейдж «В наличии» (по адресу товара) и срок отгрузки на странице товара —
       // у позиций, которые показываются на сайте
       const outside = (rows: { url: string; shipping?: string | null; hidden?: boolean }[]) =>
@@ -859,6 +873,7 @@ export async function adminRoutes(base: FastifyInstance, deps: Deps) {
             qty: it.qty ?? null,
             shipping: it.shipping?.trim() || null,
             price: it.price || null,
+            priceCny: it.priceCny || null,
             priceFrom: Boolean(it.price && it.priceFrom),
             priceNote: it.price ? it.priceNote?.trim() || null : null,
             note: it.note?.trim() || null,
@@ -884,6 +899,67 @@ export async function adminRoutes(base: FastifyInstance, deps: Deps) {
         await notifyWeb(pages);
       }
       return { ok: true, groups: groups.length, items: items.length };
+    },
+  );
+
+  // ── Курс юаня (цены в юанях) ───────────────────────────────────────────
+  const cnyDeps = { db, store, log: deps.log, notifyWeb };
+  /** Курс и всё, что задано в юанях: карточки товаров и позиции склада с ценой в рублях по курсу. */
+  const cnyState = async () => {
+    const settings = await store.cnyRateSettings();
+    const pages = await db.$queryRaw<{ id: number; path: string; blocks: unknown; product_id: number | null }[]>`
+      SELECT p.id, p.path, p.blocks, pr.id AS product_id FROM content.pages p LEFT JOIN content.products pr ON pr.page_id = p.id
+      WHERE p.blocks::text LIKE '%"amountCny"%' ORDER BY p.path`;
+    const items = await db.stockItem.findMany({ orderBy: [{ position: 'asc' }, { id: 'asc' }] });
+    const previews = await store.stockPreviews(items);
+    const plainText = (s: string) => s.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+    return {
+      ...settings,
+      rate: cnyRate(settings),
+      step: RUB_STEP,
+      pages: pages.flatMap((p) => {
+        const hero = (p.blocks as Block[]).find((b) => b.type === 'productHero' && b.amountCny);
+        if (hero?.type !== 'productHero' || !hero.amountCny) return [];
+        return [{ id: p.id, productId: p.product_id, path: p.path, title: plainText(hero.title), amountCny: hero.amountCny, amount: hero.amount ?? null }];
+      }),
+      stock: items.flatMap((it, i) =>
+        it.priceCny ? [{ url: it.url, title: it.title || previews[i]?.title || it.url, priceCny: it.priceCny, price: it.price, hidden: it.hidden }] : [],
+      ),
+    };
+  };
+  app.get(
+    '/admin/v1/cny-rate',
+    { schema: { tags: ['Админка: настройки'], summary: 'Курс юаня: курс ЦБ, свой курс и цены, заданные в юанях', security: ADMIN } },
+    async () => cnyState(),
+  );
+  app.put(
+    '/admin/v1/cny-rate',
+    {
+      schema: {
+        tags: ['Админка: настройки'],
+        summary: 'Свой курс юаня вместо курса ЦБ (null — курс ЦБ); цены в юанях пересчитываются сразу',
+        body: z.object({ manual: z.number().positive().max(1000).nullable().describe('₽ за 1 юань; null — курс ЦБ') }),
+        security: ADMIN,
+      },
+    },
+    async (req) => {
+      const by = typeof req.headers['x-admin-user'] === 'string' ? req.headers['x-admin-user'] : null;
+      const cur = await store.cnyRateSettings();
+      await store.saveCnyRateSettings({ ...cur, manual: req.body.manual === null ? null : Math.round(req.body.manual * 10_000) / 10_000 }, by);
+      await applyCnyRate(cnyDeps);
+      return cnyState();
+    },
+  );
+  app.post(
+    '/admin/v1/cny-rate/refresh',
+    { schema: { tags: ['Админка: настройки'], summary: 'Взять курс юаня ЦБ сейчас и пересчитать цены в юанях', security: ADMIN } },
+    async (_req, reply) => {
+      try {
+        await refreshCnyRate(cnyDeps);
+      } catch (err) {
+        return reply.code(502).send({ error: 'cbr_unavailable', message: `Курс ЦБ не получен: ${(err as Error).message}. Цены считаются по прежнему курсу.` });
+      }
+      return cnyState();
     },
   );
 

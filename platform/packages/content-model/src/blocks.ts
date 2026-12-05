@@ -204,6 +204,8 @@ export const productHeroBlock = z
     price: inline('Надпись без цены').optional(),
     /** цена, ₽ (админка «Цена, ₽»): крупно вместо надписи и в разметке Product; у позиции склада с ценой — её цена */
     amount: z.number().int().positive().describe('Цена, ₽').optional(),
+    /** цена в юанях: рубли (amount) считает контент-сервис по курсу юаня, до тысяч (content-model currency.ts) */
+    amountCny: z.number().int().positive().describe('Цена, ¥ (рубли — по курсу юаня)').optional(),
     /** «от» перед ценой */
     amountFrom: z.boolean().describe('«от» перед ценой').optional(),
     /** к цене: «базовая комплектация», «с НДС» */

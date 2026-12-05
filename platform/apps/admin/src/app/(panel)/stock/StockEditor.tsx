@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { CnyHint, CurrencySwitch } from '@/components/currency-switch';
 import { GalleryField, type Photo } from '@/components/gallery-field';
 import { Icon } from '@/components/icons';
 import { fileSrc, MediaInput, Modal, slugify } from '@/components/media';
@@ -8,6 +9,7 @@ import { move } from '@/components/schema-form';
 import { toast } from '@/components/toast';
 import { Badge, Button, cx } from '@/components/ui';
 import { api } from '@/lib/client-api';
+import { cnyInput, rubOf, useCnyRate } from '@/lib/cny';
 
 export type StockKind = 'equipment' | 'parts';
 
@@ -22,6 +24,8 @@ export type StockItem = {
   shipping: string | null;
   /** цена, ₽: на карточке /nalichie/; нет — «по запросу» */
   price?: number | null;
+  /** цена, ¥: рубли (price) — по курсу юаня, до тысяч; пересчитываются при смене курса */
+  priceCny?: number | null;
   /** «от» перед ценой */
   priceFrom?: boolean;
   /** пояснение к цене в одну строку: «с НДС», «за комплект» */
@@ -62,6 +66,7 @@ const emptyItem = (group: string): StockItem => ({
   qty: null,
   shipping: null,
   price: null,
+  priceCny: null,
   priceFrom: false,
   priceNote: null,
   note: null,
@@ -423,7 +428,10 @@ function ItemRow({
           )}
           {item.url && !option && <Badge tone="amber">нет в каталоге</Badge>}
           {option?.draft && <Badge tone="amber">страница — черновик</Badge>}
-          <span className={item.price ? 'font-semibold text-slate-800' : 'text-slate-400'}>{item.price ? priceText(item) : 'цена по запросу'}</span>
+          <span className={item.price ? 'font-semibold text-slate-800' : 'text-slate-400'}>
+            {item.price ? priceText(item) : 'цена по запросу'}
+            {item.priceCny ? <span className="font-normal text-slate-500"> · {item.priceCny.toLocaleString('ru-RU')} ¥ по курсу</span> : null}
+          </span>
           {item.qty != null && <span>{item.qty} шт.</span>}
           {item.shipping && <span>отгрузка {item.shipping}</span>}
           <span className={cx('inline-flex items-center gap-1', item.photos.length ? 'text-accent-700' : 'text-slate-400')}>
@@ -488,6 +496,24 @@ function ItemDialog({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = (patch: Partial<StockItem>) => setDraft((d) => ({ ...d, ...patch }));
   const option = byPath.get(draft.url);
+  // цена в юанях: рубли — по курсу юаня, до тысяч (окончательно их считает сервис при сохранении)
+  const cny = useCnyRate();
+  const [inCny, setInCny] = useState(Boolean(initial.priceCny));
+  const rubBefore = useRef<Pick<StockItem, 'price' | 'priceFrom'> | null>(null);
+  const setYuan = (text: string) => {
+    const priceCny = cnyInput(text);
+    set(priceCny ? { priceCny, price: rubOf(priceCny, cny?.rate) ?? draft.price } : { priceCny: null, price: null, priceFrom: false });
+  };
+  // в юани: рублёвая цена уходит (вернётся, если юани так и не ввели); обратно в рубли — остаётся последняя сумма по курсу
+  const switchCurrency = (toCny: boolean) => {
+    setInCny(toCny);
+    if (toCny) {
+      if (draft.priceCny) return;
+      rubBefore.current = { price: draft.price, priceFrom: draft.priceFrom };
+      set({ price: null, priceFrom: false });
+    } else if (draft.priceCny) set({ priceCny: null });
+    else if (rubBefore.current) set(rubBefore.current);
+  };
 
   function submit() {
     const e: Record<string, string> = {};
@@ -504,6 +530,7 @@ function ItemDialog({
       image: draft.image?.trim() || null,
       shipping: draft.shipping?.trim() || null,
       price: draft.price && draft.price > 0 ? Math.round(draft.price) : null,
+      priceCny: inCny && draft.priceCny && draft.priceCny > 0 ? Math.round(draft.priceCny) : null,
       priceFrom: Boolean(draft.price && draft.priceFrom),
       priceNote: draft.price ? draft.priceNote?.trim() || null : null,
       note: draft.note?.trim() || null,
@@ -570,24 +597,39 @@ function ItemDialog({
 
         <div className="grid gap-5 md:grid-cols-2">
           <div>
-            <span className="mb-1 block text-sm font-medium text-slate-700">Цена, ₽</span>
+            <div className="mb-1 flex items-center justify-between gap-3">
+              <span className="text-sm font-medium text-slate-700">{inCny ? 'Цена, ¥' : 'Цена, ₽'}</span>
+              <CurrencySwitch cny={inCny} onChange={switchCurrency} />
+            </div>
             <div className="flex items-center gap-3">
-              <input
-                className="field"
-                type="number"
-                min={0}
-                step={1}
-                inputMode="numeric"
-                aria-label="Цена, ₽"
-                value={draft.price ?? ''}
-                placeholder="Например: 1250000"
-                onChange={(e) => set({ price: e.target.value === '' ? null : Math.max(0, Math.round(Number(e.target.value))) })}
-              />
+              {inCny ? (
+                <input
+                  className="field"
+                  inputMode="numeric"
+                  aria-label="Цена, ¥"
+                  value={draft.priceCny ?? ''}
+                  placeholder="Например: 141900"
+                  onChange={(e) => setYuan(e.target.value)}
+                />
+              ) : (
+                <input
+                  className="field"
+                  type="number"
+                  min={0}
+                  step={1}
+                  inputMode="numeric"
+                  aria-label="Цена, ₽"
+                  value={draft.price ?? ''}
+                  placeholder="Например: 1250000"
+                  onChange={(e) => set({ price: e.target.value === '' ? null : Math.max(0, Math.round(Number(e.target.value))) })}
+                />
+              )}
               <label className={cx('inline-flex shrink-0 items-center gap-2 text-sm', draft.price ? 'text-slate-700' : 'text-slate-400')}>
                 <input type="checkbox" checked={Boolean(draft.priceFrom)} disabled={!draft.price} onChange={(e) => set({ priceFrom: e.target.checked })} />
                 «от»
               </label>
             </div>
+            {inCny && <CnyHint rub={draft.priceCny ? draft.price : undefined} rate={cny} />}
             <span className="mt-1 block text-xs text-slate-500">
               {draft.price
                 ? `На сайте: ${priceText(draft)} — в «Наличии» и на странице товара (с разметкой цены для поисковиков)`

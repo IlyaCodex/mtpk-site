@@ -62,6 +62,10 @@ export function describeAction({ action, target, details }: Entry): string {
       return 'Обновлено наличие на складе';
     case action.startsWith('content.') && t === '/photo-reports':
       return 'Обновлены фотоотчёты';
+    case action.startsWith('content.') && t === '/cny-rate/refresh':
+      return 'Проверен курс юаня ЦБ, цены в юанях пересчитаны';
+    case action.startsWith('content.') && t === '/cny-rate':
+      return 'Изменён свой курс юаня';
     case action.startsWith('content.') && t.startsWith('/cache'):
       return 'Обновлён кеш сайта';
     case action.startsWith('media.') && t.startsWith('/objects'):

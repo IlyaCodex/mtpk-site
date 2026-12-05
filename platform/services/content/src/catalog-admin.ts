@@ -125,9 +125,19 @@ async function checkPath(tx: Tx, path: string, under: string, selfPageId?: numbe
 
 const nextSort = (sorts: { sort: number }[]) => (sorts.length ? Math.max(...sorts.map((s) => s.sort)) + 1 : 0);
 
+/**
+ * Адрес занимает страница — правила переадресации с него (и с него же без слеша) снимаются: иначе сайт уводил бы
+ * со страницы по старому правилу. Так было 05.12.2026 с УИ-0.5Т-400 на гидравлике: с её адреса стоял 301 с переезда
+ * на платформу (тогда гидравлические версии свели в базовые модели).
+ */
+export async function claimPath(tx: Pick<Tx, 'redirect'>, path: string): Promise<void> {
+  await tx.redirect.deleteMany({ where: { fromPath: { in: [...new Set([path, path.replace(/(.)\/$/, '$1')])] } } });
+}
+
 /** Новая страница категории/подкатегории/товара; стили шаблона — как у соседних страниц того же типа. */
 async function createPage(tx: Tx, opts: { path: string; template: string; name: string; blocks: Block[]; sampleCss: string[] }) {
   const now = new Date();
+  await claimPath(tx, opts.path);
   return tx.page.create({
     data: {
       path: opts.path,
@@ -163,6 +173,8 @@ async function movePage(tx: Tx, pageId: number, from: string, to: string, hasChi
   });
   // старые редиректы на прежний адрес — сразу на новый (без цепочек)
   await tx.redirect.updateMany({ where: { toPath: from }, data: { toPath: to } });
+  // с нового адреса — ни одного (в том числе ставшего петлёй «новый → новый», если страница вернулась на старый адрес)
+  await claimPath(tx, to);
 }
 
 /** Подпись страницы в крошках (её собственная — последняя, у вложенных — ссылкой на неё). */
@@ -222,6 +234,7 @@ export async function catalogPageGuard(db: Db, pageId: number, path: string): Pr
     update: { toPath: path, code: 301 },
   });
   await db.redirect.updateMany({ where: { toPath: page.path }, data: { toPath: path } });
+  await claimPath(db, path);
 }
 
 // ── Маршруты ──────────────────────────────────────────────────────────────

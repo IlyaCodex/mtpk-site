@@ -23,6 +23,8 @@ import { hiddenTest, pruneHiddenHtml, pruneHiddenLinks, type HiddenTest } from '
 import { hasSpareCards, sparePhotoOfBlocks, syncSpareCardBlocks, type SparePhoto } from '@mtpk/content-kit/spare-photos';
 import { styleFileCss } from '@mtpk/content-kit/styles';
 import {
+  cnyRateSettings,
+  DEFAULT_CNY_RATE,
   DEFAULT_HOLIDAYS,
   DEFAULT_PHOTO_REPORTS,
   DEFAULT_SETTINGS,
@@ -31,6 +33,7 @@ import {
   siteSettings,
   type Block,
   type CalculatorsBlock,
+  type CnyRateSettings,
   type HolidaySettings,
   type PhotoReportSettings,
   type SiteSettings,
@@ -349,6 +352,25 @@ export class ContentStore {
 
   async purgeHolidays(): Promise<void> {
     await this.cache.del('holidays');
+  }
+
+  /** Курс юаня для цен в юанях (админка «Курс юаня»): курс ЦБ и свой. Нет записи или она битая — курса нет. */
+  async cnyRateSettings(): Promise<CnyRateSettings> {
+    return this.cache.wrap('cny-rate', this.ttl, async () => {
+      const row = await this.db.setting.findUnique({ where: { key: 'cny-rate' } });
+      if (!row) return DEFAULT_CNY_RATE;
+      const parsed = cnyRateSettings.safeParse(row.value);
+      if (parsed.success) return parsed.data;
+      this.log.error({ issues: parsed.error.issues.slice(0, 5) }, 'курс юаня не прошёл проверку — цены в юанях не пересчитываются');
+      return DEFAULT_CNY_RATE;
+    });
+  }
+
+  /** by — кто изменил (e-mail из админки); курс ЦБ записывает сам сервис — без автора. */
+  async saveCnyRateSettings(value: CnyRateSettings, by?: string | null): Promise<void> {
+    const author = by === undefined ? {} : { updatedBy: by };
+    await this.db.setting.upsert({ where: { key: 'cny-rate' }, create: { key: 'cny-rate', value, ...author }, update: { value, ...author } });
+    await this.cache.del('cny-rate');
   }
 
   /** Фотоотчёты с объектов (раздел «Фотоотчёты»). Нет записи или она битая — пусто. */
