@@ -127,7 +127,7 @@
   берёт иконку и подпись у пункта мегаменю с тем же адресом). Новый вид элемента — правка компонента; стили
   мобильного меню — `apps/web/public/css/mobile-fixes.css` (раздел 5). `design/prototypes/_partials` — прототипы
   эпохи Astro, сайтом не используются.
-- Карта без рекламы («О компании») — Leaflet и плитки OpenStreetMap, модуль `client/free-map.ts`: HTML-блок с
+- Карта без рекламы («О заводе», /o-company/) — Leaflet и плитки OpenStreetMap, модуль `client/free-map.ts`: HTML-блок с
   `<div class="free-map" data-free-map='[{"name":"Миасс","ll":[55.13,60.14],"note":"адрес","main":true}]'>`; плитки — в CSP шлюза.
   Плитки выбрал Евгений ради городов на карте, подписи на них — как в OSM; меток Донецка и Луганска нет по его просьбе.
 - Иконки SVG в блоках — окно «Иконка и цвет» (`apps/admin/src/components/icon-picker.tsx`), набор Solar —
