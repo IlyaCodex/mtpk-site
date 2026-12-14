@@ -13,13 +13,14 @@ export const DEFAULT_SITE = 'https://uralinduktor.ru';
 //   проекты    <div class="ui-crumb">    …  <span class="ui-crumb-current">
 //   транзисторные запчасти <nav class="tr-crumbs">
 //   электромагниты, доп оборудование <nav class="crumbs">, тигли <nav class="uc-breadcrumbs"> (пакеты 09.10.2026)
+//   «О заводе» <nav class="oc-crumb"> (ТЗ «О заводе», 14.12.2026: в разметке — те же «Главная → О заводе», не title)
 export function breadcrumbInner(html: string): string | null {
   for (const re of [
     /<nav\s+class="breadcrumb[^"]*"[^>]*>([\s\S]*?)<\/nav>/,
     /<div\s+class="breadcrumbs"[^>]*>([\s\S]*?)<\/div>/,
     /<div\s+class="ui-crumb"[^>]*>([\s\S]*?)<\/div>/,
     /<nav\s+class="tr-crumbs"[^>]*>([\s\S]*?)<\/nav>/,
-    /<nav\s+class="(?:crumbs|uc-breadcrumbs)"[^>]*>([\s\S]*?)<\/nav>/,
+    /<nav\s+class="(?:crumbs|uc-breadcrumbs|oc-crumb)"[^>]*>([\s\S]*?)<\/nav>/,
   ]) {
     const m = html.match(re);
     if (m) return m[1];
@@ -341,7 +342,27 @@ export function buildFaqSchema(html: string): string | null {
   });
 }
 
-/** Все JSON-LD страницы в порядке вывода: Breadcrumb, FAQ, Product, Article. offer — цена товара со склада, own — из его карточки. */
+/**
+ * «О заводе» (/o-company/) — AboutPage об организации (ТЗ «О заводе», 14.12.2026). Сама организация — разметка
+ * Organization макета сайта (тот же @id на каждой странице), здесь — ссылки на неё.
+ */
+export function buildAboutPageSchema(page: { title: string; description: string | null }, url: string, site = DEFAULT_SITE): string {
+  const org = { '@id': `${site}/#organization` };
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'AboutPage',
+    '@id': `${url}#webpage`,
+    url,
+    name: decodeEntities(page.title.split('|')[0]),
+    ...(page.description ? { description: decodeEntities(page.description) } : {}),
+    inLanguage: 'ru-RU',
+    isPartOf: { '@type': 'WebSite', '@id': `${site}/#website`, url: site },
+    about: org,
+    mainEntity: org,
+  });
+}
+
+/** Все JSON-LD страницы в порядке вывода: Breadcrumb, FAQ, Product, Article, AboutPage. offer — цена товара со склада, own — из его карточки. */
 export function buildPageJsonLd(
   body: string,
   page: { path: string; title: string; description: string | null; publishedAt?: string | null; modifiedAt?: string | null },
@@ -368,5 +389,6 @@ export function buildPageJsonLd(
     const news = buildNewsArticleSchema(body, page.description, canonicalAbs, { published: page.publishedAt, modified: page.modifiedAt }, site);
     if (news) out.push(news);
   }
+  if (slug === 'o-company') out.push(buildAboutPageSchema(page, canonicalAbs, site));
   return out;
 }

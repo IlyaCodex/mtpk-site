@@ -65,6 +65,29 @@ test('крошки пакетов 09.10.2026 (nav.crumbs, nav.uc-breadcrumbs): �
   assert.equal(list.itemListElement[3].item, 'https://uralinduktor.ru/products/zapchasti/tigli/');
 });
 
+test('«О заводе»: крошки из видимых (не из title) и AboutPage со ссылкой на организацию; на других страницах AboutPage нет', () => {
+  const hero = '<section class="oc-hero"><div class="container"><nav class="oc-crumb" aria-label="Хлебные крошки"><a href="/">Главная</a> / <span>О&nbsp;заводе</span></nav><h1>О&nbsp;заводе <em>«УралИндуктор»</em></h1></div></section>';
+  const page = { path: '/o-company/', title: 'Завод УралИндуктор — производитель промышленного оборудования', description: 'Завод УралИндуктор: печи.' };
+  const json = buildPageJsonLd(hero, page).map((s) => JSON.parse(s));
+  const crumbs = json.find((x) => x['@type'] === 'BreadcrumbList');
+  assert.deepEqual(
+    crumbs.itemListElement.map((i: { name: string; item: string }) => [i.name, i.item]),
+    [
+      ['Главная', 'https://uralinduktor.ru/'],
+      ['О заводе', 'https://uralinduktor.ru/o-company/'],
+    ],
+  );
+  const about = json.find((x) => x['@type'] === 'AboutPage');
+  assert.ok(about, 'есть AboutPage');
+  assert.equal(about.url, 'https://uralinduktor.ru/o-company/');
+  assert.equal(about.name, page.title);
+  assert.equal(about.description, page.description);
+  assert.deepEqual(about.about, { '@id': 'https://uralinduktor.ru/#organization' });
+  assert.deepEqual(about.mainEntity, { '@id': 'https://uralinduktor.ru/#organization' });
+  const other = buildPageJsonLd(hero, { ...page, path: '/kontakty/' }).map((s) => JSON.parse(s)['@type']);
+  assert.ok(!other.includes('AboutPage'));
+});
+
 test('товар со склада с ценой: offers — AggregateOffer (наименьшая цена, рубли, число позиций, в наличии); без цены — без offers', () => {
   const html = '<section class="phero"><div class="phero__main"><img src="/img/p.webp"></div><h1 class="phero__title">Индукционная печь УИ-0.15Т-160</h1></section>';
   const url = 'https://uralinduktor.ru/products/induktsionnye-plavilnye-pechi/po-stali/ui-0-15t-160/';

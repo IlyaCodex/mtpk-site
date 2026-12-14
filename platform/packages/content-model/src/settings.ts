@@ -254,7 +254,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     },
     { key: 'nalichie', href: '/nalichie/', label: 'Наличие' },
     { key: 'proekty', href: '/proekty/', label: 'Проекты' },
-    { key: 'o-kompanii', href: '/o-company/', label: 'О компании' },
+    { key: 'o-kompanii', href: '/o-company/', label: 'О заводе' },
     { key: 'kontakty', href: '/kontakty/', label: 'Контакты' },
     { key: 'otzyvy', href: '/otzyvy/', label: 'Отзывы' },
     { key: 'praktikum', href: '/praktikum/', label: 'Практикум' },
@@ -303,7 +303,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     },
     { label: 'Наличие', href: '/nalichie/', icon: DRAWER_ICONS.stock },
     { label: 'Проекты', href: '/proekty/', icon: DRAWER_ICONS.projects },
-    { label: 'О\u00A0компании', href: '/o-company/', icon: DRAWER_ICONS.company },
+    { label: 'О\u00A0заводе', href: '/o-company/', icon: DRAWER_ICONS.company },
     { label: 'Контакты', href: '/kontakty/', icon: DRAWER_ICONS.contacts },
     { label: 'Отзывы', href: '/otzyvy/', icon: DRAWER_ICONS.reviews },
     { label: 'Практикум', href: '/praktikum/', icon: DRAWER_ICONS.praktikum },
@@ -349,7 +349,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
       {
         title: 'Компания',
         links: [
-          { href: '/o-company/', label: 'О\u00A0компании' },
+          { href: '/o-company/', label: 'О\u00A0заводе' },
           { href: '/proekty/', label: 'Проекты и\u00A0кейсы' },
           { href: '/kontakty/', label: 'Контакты' },
           { href: '/otzyvy/', label: 'Отзывы' },
