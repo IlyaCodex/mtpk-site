@@ -1,7 +1,7 @@
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import { heroPreload } from '@mtpk/content-kit/hero-css';
 import { activeNavFor } from '@mtpk/content-kit/page-meta';
-import { activeHoliday, nextHolidayChange, snowWindow, walkBlocks, type Block } from '@mtpk/content-model';
+import { activeHoliday, nextHolidayChange, snowWindow, type Block } from '@mtpk/content-model';
 import { Blocks, buildRenderContext, holidayImageHints, preloadHints } from '@mtpk/ui';
 import { CookieConsent } from '@/components/CookieConsent';
 import { SiteSnow } from '@/components/SiteSnow';
@@ -29,7 +29,6 @@ export const getStaticProps: GetStaticProps<SitePageProps> = async ({ params }) 
   const [page, settings, site, holidays] = await Promise.all([getPage(path), getSettings(), getSiteData(), getHolidays()]);
   if (!page || page.kind !== 'page') return { notFound: true, revalidate: 60 };
   const blocks = page.blocks as Block[];
-  const induction = [...walkBlocks(blocks)].some((b) => b.type === 'calculators' && (!b.tabs.length || b.tabs.includes('induction')));
   // главная в дни праздника — праздничная обложка (раздел «Праздники»): баннер предзагружается вместо фото обложки
   const now = Date.now();
   const holiday = home && blocks.some((b) => b.type === 'homeHero') ? activeHoliday(holidays, now) : null;
@@ -61,7 +60,7 @@ export const getStaticProps: GetStaticProps<SitePageProps> = async ({ params }) 
         preloadSrcSet: preload?.srcSet ?? null,
         preloadSizes: preload?.sizes ?? null,
         jsonLd: page.jsonLd,
-        cssTemplates: induction ? [...page.cssTemplates, '/css/tpl/induction.css'] : page.cssTemplates,
+        cssTemplates: page.cssTemplates,
         externalStyles: page.externalStyles,
         inlineStyles: page.inlineStyles,
       },

@@ -13,6 +13,8 @@ import {
 import type { CalculatorsBlock } from '@mtpk/content-model';
 import type { RenderContext } from '../context.ts';
 import { extra, Inline } from '../primitives/Html.tsx';
+import { CalculatorBoard, CalculatorCard, CalculatorActions } from './CalculatorResult.tsx';
+import { CalculatorSketch } from './CalculatorSketch.tsx';
 import { Induction } from './Induction.tsx';
 
 type Equipment = NonNullable<CalculatorsBlock['equipment']>[CalcId];
@@ -121,12 +123,6 @@ function Panel({ def, block, ctx, active }: { def: CalcDef; block: CalculatorsBl
                   </optgroup>
                 ))}
               </select>
-              <small className="calc__facts" data-calc-facts="" hidden>
-                <span data-facts-text=""></span>{' '}
-                <a href="#" data-facts-link="">
-                  Карточка модели <span aria-hidden="true">→</span>
-                </a>
-              </small>
             </div>
           )}
           {def.selects.map((s) => (
@@ -176,18 +172,21 @@ function Panel({ def, block, ctx, active }: { def: CalcDef; block: CalculatorsBl
           </span>
         </div>
         <div className="calc__out" aria-live="polite">
-          <p className="calc__main-label">{def.main.label}</p>
-          <p className="calc__main">
-            <Value out={def.main} results={results} currency={currency} />
-          </p>
-          <p className="calc__note">
-            {def.note.map((n, i) => (
-              <span key={n.key}>
-                {i > 0 && (n.sep ?? ' · ')}
-                {n.label} <Value out={n} results={results} currency={currency} />
-              </span>
-            ))}
-          </p>
+          <CalculatorBoard sketch={<CalculatorSketch id={id} />}>
+            <p className="calc__main-label">{def.main.label}</p>
+            <p className="calc__main">
+              <Value out={def.main} results={results} currency={currency} />
+            </p>
+            <p className="calc__note">
+              {def.note.map((n, i) => (
+                <span key={n.key}>
+                  {i > 0 && (n.sep ?? ' · ')}
+                  {n.label} <Value out={n} results={results} currency={currency} />
+                </span>
+              ))}
+            </p>
+          </CalculatorBoard>
+          <CalculatorCard />
           <dl className="calc__metrics">
             {def.metrics.map((m) => (
               <div key={m.key} className="calc__metric">
@@ -216,14 +215,7 @@ function Panel({ def, block, ctx, active }: { def: CalcDef; block: CalculatorsBl
         <p className="calc__invalid" data-calc-invalid="" hidden>
           Проверьте поля, отмеченные красным: расчёт появится, когда все значения будут в допустимых пределах.
         </p>
-        <div className="calc__actions">
-          <button type="button" className="btn btn--primary" data-calc-save="">
-            Сохранить расчёт
-          </button>
-          <button type="button" className="btn btn--secondary" data-calc-print="">
-            Печать / PDF
-          </button>
-        </div>
+        <CalculatorActions />
         <a className="calc__contact" href={ctx.hasLeadgenBlock ? '#leadgen' : '/kontakty/'} data-calc-contact="">
           Обсудить расчёт с инженером <span aria-hidden="true">→</span>
         </a>

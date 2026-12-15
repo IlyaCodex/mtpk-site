@@ -34,6 +34,11 @@ function setCookie(name: string, value: string, days: number) {
   document.cookie = `${name}=${encodeURIComponent(value)};expires=${d.toUTCString()};path=/;SameSite=Lax`;
 }
 
+/** В ссылке на сохранённый подбор после #uh? могут быть размеры детали и условия работы. */
+export function analyticsUrl(url: string): string {
+  return url.replace(/#uh\?.*$/, '#induction');
+}
+
 /** Метки последнего рекламного касания; новый визит с меткой начинает атрибуцию заново. */
 export function getMarketing(): Record<string, string> {
   let saved: Record<string, string> = {};
@@ -59,11 +64,15 @@ export function getMarketing(): Record<string, string> {
       const v = params.get(k);
       if (v) data[k] = v.slice(0, 500);
     }
-    data.landing_url = location.href.slice(0, 500);
+    data.landing_url = analyticsUrl(location.href).slice(0, 500);
     if (external) data.referrer = document.referrer.slice(0, 500);
   } else {
+    if (typeof data.landing_url === 'string' && data.landing_url.includes('#uh?')) {
+      data.landing_url = analyticsUrl(data.landing_url);
+      changed = true;
+    }
     if (!data.landing_url) {
-      data.landing_url = location.href.slice(0, 500);
+      data.landing_url = analyticsUrl(location.href).slice(0, 500);
       changed = true;
     }
     if (!data.referrer && external) {

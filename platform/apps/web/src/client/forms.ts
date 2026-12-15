@@ -1,6 +1,7 @@
 import { appendAnalytics, getMarketing, reachGoal, refreshYmClientId } from '@mtpk/ui/browser/marketing';
 import { clearQuoteItems, getQuoteItems, mergeTaskText, subscribeQuote } from '@mtpk/ui/browser/quote-store';
 import { $, $$ } from './dom';
+import { inductionGoal } from './consent';
 
 /**
  * Формы заявок: все формы с data-form (и старые .js-lead-form из блоков
@@ -127,6 +128,7 @@ function initForm(form: HTMLFormElement, index: number): void {
     phone?.removeAttribute('aria-invalid');
 
     const fd = new FormData(form);
+    const fromInduction = task?.dataset.induction === '1' && !!task.value.trim();
     const file = files.file();
     let fp = ['phone', 'name', 'email', 'task', 'message', 'part', 'model', 'quantity', 'source', 'consent'].map((k) => String(fd.get(k) ?? '')).join('\n');
     if (file) fp += `\n${file.name}:${file.size}:${file.lastModified}`;
@@ -165,6 +167,7 @@ function initForm(form: HTMLFormElement, index: number): void {
         if (!res.ok || data.receipt !== requestId || !['delivered', 'queued'].includes(String(data.delivery))) throw new Error('unconfirmed');
         if (goalFor !== requestId) {
           reachGoal(formName);
+          if (fromInduction) inductionGoal('induction_lead');
           goalFor = requestId;
         }
         clearQuoteItems();

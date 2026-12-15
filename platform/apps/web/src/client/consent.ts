@@ -1,3 +1,5 @@
+import { analyticsUrl } from '@mtpk/ui/browser/marketing';
+
 /**
  * Плашка о cookie и аналитика. Счётчики стартуют у всех посетителей, не дожидаясь «Принять», —
  * при простое браузера или первом действии пользователя (T-PERF-12); во фрейме инструментов
@@ -51,7 +53,7 @@ function startAnalytics(): void {
   ) as NonNullable<W['ym']>);
   loadScript('https://mc.yandex.ru/metrika/tag.js');
   for (const id of YM_COUNTERS) {
-    ym(id, 'init', { webvisor: true, clickmap: true, referrer: document.referrer, url: location.href, accurateTrackBounce: true, trackLinks: true });
+    ym(id, 'init', { webvisor: true, clickmap: true, referrer: document.referrer, url: analyticsUrl(location.href), accurateTrackBounce: true, trackLinks: true });
   }
   (w._tmr ??= []).push({ id: TMR_COUNTER, type: 'pageView', start: Date.now() });
   loadScript('https://top-fwz1.mail.ru/js/code.js', 'tmr-code');
@@ -97,6 +99,19 @@ function listenArticleGoals(): void {
     if (typeof name !== 'string' || !/^[\w-]{1,64}$/.test(name) || typeof ym !== 'function') return;
     for (const id of YM_COUNTERS) ym(id, 'reachGoal', name, params);
   });
+}
+
+/** В цели подбора отправляем только имя действия, без параметров расчёта или заявки. */
+export function inductionGoal(name: 'induction_model' | 'induction_quote' | 'induction_transfer' | 'induction_lead'): void {
+  const ym = (window as W).ym;
+  if (!ym) return;
+  for (const id of YM_COUNTERS) {
+    try {
+      ym(id, 'reachGoal', name);
+    } catch {
+      // Недоступный счётчик не должен мешать расчёту и заявке.
+    }
+  }
 }
 
 export function initConsent(): void {

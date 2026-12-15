@@ -503,6 +503,7 @@ export const photoReportsBlock = z
 /** Модель для калькулятора: значения полей, которые подставляет её выбор (подбирает контент-сервис из характеристик). */
 const calcEquipment = z.object({
   name: z.string(),
+  image: z.string().optional(),
   url: z.string(),
   group: z.string(),
   values: z.record(z.string(), z.number()),

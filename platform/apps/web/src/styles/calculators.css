@@ -49,6 +49,7 @@
 .calc__link:hover { text-decoration: underline; }
 .calc__notice { margin: var(--sp-4) 0 var(--sp-5); padding: 10px 14px; border-radius: 10px; background: var(--surface-brand-soft); font-size: 13px; color: var(--text-secondary); }
 .calc__notice:not(:has(span:not([hidden]))) { display: none; }
+.calc__notice:not(:has(span:not([hidden]))) + .calc__selects { margin-top: var(--sp-4); }
 
 .calc__selects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; padding-bottom: var(--sp-5); }
 .calc__select { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -163,4 +164,72 @@
   .calc__catalog,
   .calc__link,
   .calc__facts a { display: none; }
+}
+
+/* Общий вид результата и карточка оборудования. */
+.calc__board { display: grid; grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr); gap: 12px; align-items: center; margin-top: var(--sp-5); padding: 14px 18px 14px 10px; min-height: 158px; border-radius: 14px; color: #fff; background-color: #143848; background-image: linear-gradient(#ffffff09 1px, transparent 1px), linear-gradient(90deg, #ffffff09 1px, transparent 1px); background-size: 24px 24px; }
+.calc__sketch svg { display: block; width: 100%; max-height: 168px; }
+.calc__total { min-width: 0; container-type: inline-size; }
+.calc__board .calc__main-label, .calc__board .calc__note, .calc__board .calc__out-unit { color: #d3e6ee; line-height: 1.4; }
+.calc__board .calc__main-label { margin: 0; }
+.calc__board .calc__main { margin: 7px 0; font-size: clamp(24px, 15cqi, 42px); gap: 4px 8px; overflow-wrap: anywhere; color: #fff; }
+.calc__board .calc__note { font-size: 12px; }
+.calc__board .calc__out-unit { font-size: 14px; }
+.calc__model { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; margin-top: var(--sp-4); padding: 12px; border-radius: 14px; border: 1px solid var(--border-subtle); }
+.calc__model-link { display: flex; align-items: center; gap: 14px; min-width: 0; text-decoration: none; color: var(--text-primary); }
+.calc__model-link img { width: 92px; height: 80px; flex: none; object-fit: contain; background: #fff; border-radius: 9px; }
+.calc__model-link strong, .calc__model-link small, .calc__model-link .calc__facts { display: block; }
+.calc__model-link strong { font-size: 19px; line-height: 1.25; margin: 4px 0; }
+.calc__model-link small { color: var(--text-secondary); font-size: 12px; }
+.calc__model-link:hover strong, .calc__model-link strong > span + span { color: var(--text-brand); }
+.calc__model .calc__link { text-align: left; }
+.calc__model-link > span { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 1025px) and (max-width: 1320px) {
+  .calc__model { grid-template-columns: 1fr; }
+  .calc__model .calc__link { padding-left: 106px; }
+}
+.calc__induction [hidden], .calc__induction[hidden], .calc__model[hidden], .calc__model img[hidden] { display: none; }
+.calc__contents { display: contents; }
+.calc__check { display: flex; gap: 9px; align-items: center; font-size: 14px; cursor: pointer; }
+.calc__check input { width: 17px; height: 17px; accent-color: var(--teal-700); }
+.calc__fields + .calc__check { margin-top: var(--sp-4); }
+.calc__field:has([aria-invalid="true"]) .calc__input { border-color: var(--red-600); }
+.calc__details { margin-top: var(--sp-4); border-top: 1px solid var(--border-subtle); padding-top: var(--sp-4); }
+.calc__metrics + .calc__facts + .calc__details, .calc__details[hidden] + .calc__details { border: 0; padding-top: 0; }
+.calc__details summary { cursor: pointer; font-size: 14px; font-weight: var(--fw-semibold); color: var(--text-brand); }
+.calc__details[open] summary { margin-bottom: var(--sp-4); }
+.calc__details .calc__link, .calc__induction #uh-apply { margin-top: var(--sp-3); }
+.calc__slider { display: block; width: 100%; margin: 16px 0; accent-color: var(--teal-700); }
+.calc__induction output.calc__facts:not([hidden]) { display: block; }
+.calc__induction .calc__contact, .calc__induction .calc__catalog { margin-top: var(--sp-4); }
+.calc__induction .calc__facts:not(:empty) { margin: 10px 0 0; }
+.calc__offer { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border-subtle); font-size: 14px; }
+.calc__offer > div { grid-row: span 2; }
+.calc__offer small { display: block; color: var(--text-secondary); }
+.calc__offer .calc__link { text-align: right; margin: 0; font-size: 13px; }
+.calc__offer .calc__link:disabled { color: var(--text-secondary); cursor: default; }
+.calc__dialog { width: min(92vw, 600px); padding: 24px; border-radius: 20px; border: 1px solid var(--border-subtle); background: var(--surface-page); color: var(--text-primary); }
+.calc__dialog::backdrop { background: rgba(5, 25, 34, 0.64); }
+.calc__dialog textarea, #uh-copyfield { margin-top: var(--sp-4); width: 100%; padding: 14px; border-radius: 10px; background: var(--surface-muted); color: inherit; border: 1px solid var(--border-subtle); font: inherit; font-size: 15px; }
+.calc__dialog .calc__actions { align-items: center; }
+@media (max-width: 760px) {
+  .calc__form-head { flex-wrap: wrap; gap: 4px 10px; }
+  .calc__form-head .calc__h2 { font-size: 17px; }
+  .calc__form-head .calc__link { font-size: 13px; }
+  .calc__tabs:has(#calc-tab-induction) { display: grid; grid-template-columns: 1fr 1fr; }
+  .calc__tabs:has(#calc-tab-induction) .calc__tab { white-space: normal; font-size: 13px; height: auto; line-height: 1.2; min-height: 44px; padding: 5px; }
+  .calc__board { grid-template-columns: 1fr; text-align: center; gap: 6px; padding: 14px; }
+  .calc__sketch svg { max-height: 140px; }
+  .calc__board .calc__main { justify-content: center; }
+  .calc__model { grid-template-columns: 1fr; }
+  .calc__model .calc__link { padding-left: 89px; }
+  .calc__model-link img { width: 75px; height: 70px; }
+  .calc__offer { grid-template-columns: 1fr; }
+  .calc__offer .calc__link { text-align: left; }
+}
+@media print {
+  .calc__induction:not([hidden]) .calc__panel, .calc__induction:not([hidden]) .calc__panel * { visibility: visible; }
+  .calc__induction[hidden] .calc__panel { display: none; }
+  .calc__board { print-color-adjust: exact; }
+  .calc__dialog, .calc__slider { display: none; }
 }

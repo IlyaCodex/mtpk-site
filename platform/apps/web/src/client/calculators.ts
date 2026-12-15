@@ -1,5 +1,6 @@
 import { calculate, CALCULATORS, formatNumber, type CalcId, type CalcValues } from '@mtpk/content-kit/calculators';
-import { $, $$, reducedMotion } from './dom';
+import { $, $$ } from './dom';
+import { saveCalculation, showCard, transferCalculation } from './calculator-card';
 
 /**
  * Калькуляторы расчёта (блок calculators, разметка — packages/ui/src/blocks/Calculators.tsx; поля и формулы —
@@ -10,6 +11,8 @@ import { $, $$, reducedMotion } from './dom';
  */
 interface Equipment {
   name: string;
+  image?: string;
+  group: string;
   url: string;
   values: Record<string, number>;
   specific?: Partial<Record<string, number>>;
@@ -26,7 +29,7 @@ function initPanel(panel: HTMLElement, equipment: Equipment[]) {
   const def = CALCULATORS[id];
   const form = $<HTMLFormElement>('.calc__form', panel)!;
   const model = $<HTMLSelectElement>('[data-calc-equipment]', panel);
-  const facts = $('[data-calc-facts]', panel);
+  let displayed: Equipment | undefined;
   let state: State = 'example';
 
   const read = (): CalcValues => {
@@ -39,7 +42,9 @@ function initPanel(panel: HTMLElement, equipment: Equipment[]) {
   const select = (key: string) => $<HTMLSelectElement>(`select[name="${key}"]`, form);
   const chosen = () => (model && model.value !== '' ? equipment[Number(model.value)] : undefined);
   /** поля и выборы, которые ставит хоть одна модель: у другой модели их нет — значение примера, не прошлой модели */
-  const provided = [...new Set(equipment.flatMap((e) => [...Object.keys(e.values), ...Object.keys(e.selects ?? {}), ...(e.specific ? ['specific'] : [])]))];
+  const provided = [
+    ...new Set(equipment.flatMap((e) => [...Object.keys(e.values), ...Object.keys(e.selects ?? {}), ...(e.specific ? ['specific'] : [])])),
+  ];
 
   function showState() {
     for (const el of $$('[data-state]', panel)) el.hidden = el.dataset.state !== state;
@@ -76,18 +81,32 @@ function initPanel(panel: HTMLElement, equipment: Equipment[]) {
       const v = result.ok ? (result.values[b.dataset.bar!] ?? 0) : 0;
       $<HTMLElement>('i', b)!.style.width = `${peak ? Math.round((v / peak) * 100) : 0}%`;
     }
+    // При ручном вводе показываем пример только при совпадении паспортных параметров.
+    // Для дробемёта одного расхода недостаточно, поэтому по умолчанию предлагаем выбор из каталога.
+    displayed =
+      chosen() ??
+      (result.ok
+        ? equipment.find((item) => {
+            if (id === 'hts') return item.values.rate === values.rate;
+            if (id === 'melt')
+              return (
+                item.values.mass === values.mass &&
+                item.values.power === values.power &&
+                (item.alloy === values.alloy || !!item.specific?.[String(values.alloy)])
+              );
+            return Number(values.initial) > 0 && item.values.initial === values.initial;
+          })
+        : undefined);
+    if (!displayed && state === 'example' && id === 'shot') displayed = equipment[0];
+    const e = displayed;
+    const specs = e && text($(`[data-calc-facts-src] [data-i="${equipment.indexOf(e)}"]`, panel));
+    showCard(panel, e && { ...e, group: chosen() ? e.group : 'Пример из каталога · ' + e.group, specs: specs || '' });
     showState();
   }
 
   /** Модель из каталога: её паспортные значения в поля; удельный расход печи — для выбранного сплава. */
   function applyModel() {
     const e = chosen();
-    if (facts) {
-      const src = model ? $(`[data-calc-facts-src] [data-i="${model.value}"]`, panel) : null;
-      facts.hidden = !e;
-      $('[data-facts-text]', facts)!.textContent = text(src);
-      $<HTMLAnchorElement>('[data-facts-link]', facts)!.href = e?.url ?? '#';
-    }
     if (!e) return;
     for (const key of provided) {
       const el = input(key);
@@ -95,7 +114,8 @@ function initPanel(panel: HTMLElement, equipment: Equipment[]) {
       const s = select(key);
       if (s) s.value = [...s.options].find((o) => o.defaultSelected)?.value ?? s.options[0]!.value;
     }
-    const has = (s: HTMLSelectElement | null, v: string | undefined): s is HTMLSelectElement => Boolean(s && v && [...s.options].some((o) => o.value === v));
+    const has = (s: HTMLSelectElement | null, v: string | undefined): s is HTMLSelectElement =>
+      Boolean(s && v && [...s.options].some((o) => o.value === v));
     for (const [key, v] of Object.entries(e.selects ?? {})) {
       const s = select(key);
       if (has(s, v)) s.value = v;
@@ -141,7 +161,8 @@ function initPanel(panel: HTMLElement, equipment: Equipment[]) {
     const e = chosen();
     if (e && model) lines.push(`${text(model.labels?.[0] ?? null)}: ${e.name} — ${new URL(e.url, location.origin).href}`);
     lines.push('', text($('.calc__form-head .calc__h2', panel)));
-    for (const s of $$<HTMLSelectElement>('select[name]', form)) lines.push(`${text(s.closest('label')?.querySelector('.calc__label') ?? null)}: ${text(s.selectedOptions[0] ?? null)}`);
+    for (const s of $$<HTMLSelectElement>('select[name]', form))
+      lines.push(`${text(s.closest('label')?.querySelector('.calc__label') ?? null)}: ${text(s.selectedOptions[0] ?? null)}`);
     for (const box of $$('[data-field]', form)) {
       if (box.hidden) continue;
       const unit = $$('.calc__unit > span, .calc__unit', box).find((u) => !u.hidden && !u.querySelector('span'));
@@ -153,27 +174,16 @@ function initPanel(panel: HTMLElement, equipment: Equipment[]) {
     return lines.join('\n');
   }
 
-  $('[data-calc-save]', panel)?.addEventListener('click', () => {
-    const blob = new Blob([`﻿${summary()}\n`], { type: 'text/plain;charset=utf-8' });
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `raschet-${def.hash}-${new Date().toISOString().slice(0, 10)}.txt` });
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  });
+  $('[data-calc-save]', panel)?.addEventListener('click', () => saveCalculation(def.hash, summary()));
   $('[data-calc-print]', panel)?.addEventListener('click', () => window.print());
-  // форма заявки на странице: итог расчёта — в поле задачи, затем к форме
+  $('[data-card-quote]', panel)?.addEventListener('click', () => {
+    if (displayed)
+      transferCalculation(`Прошу рассчитать стоимость ${displayed.name}. ${new URL(displayed.url, location.origin).href}\n\n${summary()}`);
+  });
   $('[data-calc-contact]', panel)?.addEventListener('click', (ev) => {
-    const lead = document.getElementById('leadgen');
-    const task = lead?.querySelector<HTMLTextAreaElement>('textarea[name="task"]');
-    if (!lead) return;
+    if (!document.getElementById('leadgen')) return;
     ev.preventDefault();
-    if (task) {
-      task.value = summary();
-      task.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    lead.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
-    history.replaceState(history.state, '', `${location.pathname}${location.search}#leadgen`);
+    transferCalculation(summary());
   });
 
   applyModel();
@@ -183,7 +193,7 @@ function initPanel(panel: HTMLElement, equipment: Equipment[]) {
 function initSection(section: HTMLElement) {
   const data = JSON.parse($('.calc__data', section)?.textContent || '{}') as { equipment?: Partial<Record<CalcId, Equipment[]>> };
   const tabs = $$<HTMLButtonElement>('.calc__tabs > [role="tab"]', section);
-  const panels = $$('.calc__panel', section);
+  const panels = $$('.calc__panel[data-calc]', section);
   for (const p of panels) initPanel(p, data.equipment?.[p.dataset.calc as CalcId] ?? []);
 
   // Подбор по детали загружается только при первом открытии. Ссылку с параметрами
