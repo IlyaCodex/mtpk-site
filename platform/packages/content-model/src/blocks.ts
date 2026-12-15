@@ -514,7 +514,7 @@ const calcEquipment = z.object({
 const calcExample = (label: string) => z.number().min(0).optional().describe(label);
 
 /**
- * Калькуляторы расчёта (страница /kalkulyatory/): вкладки «Плавка», «Расход дроби», «Смеси ХТС» — исходные данные
+ * Калькуляторы расчёта (страница /kalkulyatory/): вкладки «Плавка», «Расход дроби», «Смеси ХТС», «Индукционный нагрев» — исходные данные
  * и «Ваш расчёт». Выбор модели из каталога подставляет её паспортные значения; поля и формулы —
  * content-kit/calculators.ts. Валюта и цены примера — свои у сайта (на .kz — тенге).
  */
@@ -524,11 +524,11 @@ export const calculatorsBlock = z
     head: sectionHead.default({
       eyebrow: 'Инструменты технолога',
       title: 'Калькуляторы расчёта',
-      lead: 'Плавка, расход дроби и смеси ХТС: выберите модель из каталога или введите параметры своего оборудования.',
+      lead: 'Плавка, расход дроби, смеси ХТС и подбор индукционного нагревателя по детали.',
     }),
     tabs: z
-      .array(z.enum(['melt', 'shot', 'hts']).meta({ enumLabels: { melt: 'Плавка', shot: 'Расход дроби', hts: 'Смеси ХТС' } }))
-      .default(['melt', 'shot', 'hts'])
+      .array(z.enum(['melt', 'shot', 'hts', 'induction']).meta({ enumLabels: { melt: 'Плавка', shot: 'Расход дроби', hts: 'Смеси ХТС', induction: 'Индукционный нагрев' } }))
+      .default(['melt', 'shot', 'hts', 'induction'])
       .describe('Калькуляторы и порядок вкладок'),
     currency: z.string().default('₽').describe('Валюта тарифа и цен'),
     examples: z
@@ -549,7 +549,7 @@ export const calculatorsBlock = z
       .optional()
       .meta({ hidden: true }),
   })
-  .describe('Калькуляторы расчёта: плавка, расход дроби, смеси ХТС');
+  .describe('Калькуляторы расчёта: плавка, расход дроби, смеси ХТС, индукционный нагрев');
 
 export const categoryHeroBlock = z
   .object({

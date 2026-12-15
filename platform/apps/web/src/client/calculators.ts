@@ -3,7 +3,7 @@ import { $, $$, reducedMotion } from './dom';
 
 /**
  * Калькуляторы расчёта (блок calculators, разметка — packages/ui/src/blocks/Calculators.tsx; поля и формулы —
- * content-kit/calculators.ts): вкладки с адресом #plavka / #drob / #hts, пересчёт при вводе, выбор модели из каталога
+ * content-kit/calculators.ts): вкладки с адресом #plavka / #drob / #hts / #induction, пересчёт при вводе, выбор модели из каталога
  * (подставляет её паспортные значения), ошибки полей, «Вернуть пример», сохранение расчёта в .txt, печать и
  * «Обсудить расчёт с инженером» — итог расчёта в поле задачи формы заявки. Подписи берутся из разметки: на .kz они
  * уже на языке страницы. Оформление — styles/calculators.css.
@@ -182,10 +182,14 @@ function initPanel(panel: HTMLElement, equipment: Equipment[]) {
 
 function initSection(section: HTMLElement) {
   const data = JSON.parse($('.calc__data', section)?.textContent || '{}') as { equipment?: Partial<Record<CalcId, Equipment[]>> };
-  const tabs = $$<HTMLButtonElement>('[role="tab"]', section);
+  const tabs = $$<HTMLButtonElement>('.calc__tabs > [role="tab"]', section);
   const panels = $$('.calc__panel', section);
   for (const p of panels) initPanel(p, data.equipment?.[p.dataset.calc as CalcId] ?? []);
 
+  // Подбор по детали загружается только при первом открытии. Ссылку с параметрами
+  // восстанавливаем после разбора разметки, в том числе при переходе внутри страницы.
+  const picker = $('#uh-picker', section);
+  let induction: Promise<() => void> | undefined;
   const select = (tab: HTMLButtonElement, focus = false) => {
     for (const t of tabs) {
       const on = t === tab;
@@ -195,6 +199,12 @@ function initSection(section: HTMLElement) {
       $(`#${t.getAttribute('aria-controls')}`, section)!.hidden = !on;
     }
     if (focus) tab.focus();
+    if (picker && tab.dataset.tab === 'induction') {
+      induction ??= import('./induction').then(({ initInduction }) => initInduction(picker));
+      void induction.then((restore) => {
+        if (tab.getAttribute('aria-selected') === 'true') restore();
+      });
+    }
   };
   for (const t of tabs) {
     t.addEventListener('click', () => {
@@ -213,9 +223,14 @@ function initSection(section: HTMLElement) {
       history.replaceState(history.state, '', `${location.pathname}${location.search}#${next.dataset.tab}`);
     });
   }
-  // ссылка на калькулятор: /kalkulyatory/#drob
-  const linked = tabs.find((t) => `#${t.dataset.tab}` === location.hash);
-  if (linked) select(linked);
+  function followHash() {
+    const hash = location.hash.startsWith('#uh?') ? '#induction' : location.hash;
+    const linked = tabs.find((t) => `#${t.dataset.tab}` === hash);
+    if (linked) select(linked);
+  }
+  window.addEventListener('hashchange', followHash);
+  followHash();
+  if (tabs[0]?.dataset.tab === 'induction' && tabs[0].classList.contains('is-active') && !induction) select(tabs[0]);
 }
 
 for (const section of $$('[data-calculators]')) initSection(section);

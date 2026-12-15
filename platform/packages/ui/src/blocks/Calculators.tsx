@@ -13,6 +13,7 @@ import {
 import type { CalculatorsBlock } from '@mtpk/content-model';
 import type { RenderContext } from '../context.ts';
 import { extra, Inline } from '../primitives/Html.tsx';
+import { Induction } from './Induction.tsx';
 
 type Equipment = NonNullable<CalculatorsBlock['equipment']>[CalcId];
 
@@ -235,12 +236,12 @@ function Panel({ def, block, ctx, active }: { def: CalcDef; block: CalculatorsBl
 }
 
 /**
- * Калькуляторы расчёта: вкладки (плавка, расход дроби, смеси ХТС), в каждой — исходные данные с выбором модели из
+ * Калькуляторы расчёта: вкладки с исходными данными и выбором модели из
  * каталога и «Ваш расчёт». Сервер выводит пример с готовым результатом; пересчёт, выбор модели, вкладки по адресу
- * #plavka / #drob / #hts, сохранение и печать — client/calculators.ts. Подписи и формулы — content-kit/calculators.ts.
+ * #plavka / #drob / #hts / #induction, сохранение и печать — client/calculators.ts. Подписи и формулы — content-kit/calculators.ts.
  */
 export function Calculators({ block, ctx }: { block: CalculatorsBlock; ctx: RenderContext }) {
-  const tabs = block.tabs.length ? block.tabs : (['melt', 'shot', 'hts'] as CalcId[]);
+  const tabs: CalculatorsBlock['tabs'] = block.tabs.length ? [...new Set(block.tabs)] : ['melt', 'shot', 'hts', 'induction'];
   const props = extra(block.attrs, 'section');
   return (
     <section id={block.attrs?.id ?? 'kalkulyatory'} data-calculators="" data-currency={block.currency} {...props} className={['calc', props.className].filter(Boolean).join(' ')}>
@@ -255,7 +256,7 @@ export function Calculators({ block, ctx }: { block: CalculatorsBlock; ctx: Rend
         </div>
         <div className="calc__tabs" role="tablist" aria-label="Калькуляторы">
           {tabs.map((id, i) => {
-            const def = CALCULATORS[id];
+            const def = id === 'induction' ? { hash: 'induction', tab: 'Индукционный нагрев' } : CALCULATORS[id];
             return (
               <button
                 key={id}
@@ -273,9 +274,9 @@ export function Calculators({ block, ctx }: { block: CalculatorsBlock; ctx: Rend
             );
           })}
         </div>
-        {tabs.map((id, i) => (
-          <Panel key={id} def={CALCULATORS[id]} block={block} ctx={ctx} active={i === 0} />
-        ))}
+        {tabs.map((id, i) =>
+          id === 'induction' ? <Induction key={id} active={i === 0} /> : <Panel key={id} def={CALCULATORS[id]} block={block} ctx={ctx} active={i === 0} />,
+        )}
       </div>
       <script
         type="application/json"
