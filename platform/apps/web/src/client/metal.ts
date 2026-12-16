@@ -121,6 +121,8 @@ export async function initMetal(host: HTMLElement) {
     }
   }
   function toast(s: string) {
+    const destination = picker.open ? picker : host;
+    destination.append($('#notice'));
     $('#notice').textContent = s;
     $('#notice').hidden = false;
     clearTimeout(noticeTimer);
@@ -130,6 +132,7 @@ export async function initMetal(host: HTMLElement) {
     const x = String(s).replace(/\s/g, '').replace(',', '.');
     return x === '' ? NaN : Number(x);
   }
+  const inputValue = (x: number) => (Number.isFinite(x) ? String(x) : '');
   function label(k: string) {
     const id = state.shape;
     if (k === 'D' && ['round', 'sphere', 'rebar'].includes(id)) return id === 'rebar' ? 'Номинальный диаметр' : 'Диаметр';
@@ -148,27 +151,21 @@ export async function initMetal(host: HTMLElement) {
     state.rho = m.density || values[m.group] || 7850;
     state.customDensity = false;
   }
+  const picker = $<HTMLDialogElement>('#metal-picker');
+  const search = $<HTMLInputElement>('#search');
+  let inspected = material();
   function setMaterial(id: string) {
     if (!D.materials.some((m) => m.id === id)) return;
     state.material = id;
     densityReset();
-    $('#searchresults').hidden = true;
-    if (state.tab !== 'library') {
-      $<HTMLInputElement>('#search').value = material().grade;
-      state.query = material().grade;
-      state.group = 'all';
-      all('[data-group]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
-    }
     renderCalculator();
     renderMaterial($('#materialcard'));
-    renderMaterial($('#librarycard'));
-    renderLibrary();
-    toast('Выбрана марка ' + material().grade);
+    picker.close();
   }
   function field(k: string) {
     const d = E.dims[k],
-      readonly = state.mode === k || (!!normRecord() && k !== 'L');
-    return `<label><span class="fieldlabel">${esc(label(k))}${state.mode === k ? ' · найти' : normRecord() && k !== 'L' ? ' · по ГОСТ' : ''}</span><span class="num"><input inputmode="decimal" autocomplete="off" data-param="${k}" aria-label="${esc(label(k))}" value="${state.mode === k ? '' : esc(state.params[k])}" ${readonly ? 'readonly' : ''}><span>${d[1]}</span></span></label>`;
+      readonly = state.mode === k;
+    return `<label><span class="fieldlabel">${esc(label(k))}${readonly ? ' · итог' : ''}</span><span class="num"><input inputmode="decimal" autocomplete="off" data-param="${k}" aria-label="${esc(label(k))}" value="${readonly ? '' : inputValue(state.params[k])}" ${readonly ? 'readonly' : ''}><span>${d[1]}</span></span></label>`;
   }
   function makeExample(t: Process) {
     if (!t.case) return '';
@@ -202,41 +199,53 @@ export async function initMetal(host: HTMLElement) {
       return `<details class="mk-short"><summary>${label}</summary><div class="mk-main">${body}${t.options ? makeRoutes(t) : ''}${buy}${note}</div></details>`;
     const [h, p, mode] = D.processForms[t.forms][shape];
     const shapeBox = `<div class="mk-form ${mode === 'check' ? 'mk-check' : ''}"><div class="mk-form-top"><span>${esc(E.shape(shape).name)}</span><h3>${esc(h)}</h3></div>${mode === '45' ? makeRoutes(t) : `<p>${esc(p)}</p>`}</div>`;
-    return `<div class="mk-main" data-grade="${esc(m.id)}" data-geometry="${esc(shape)}"><h2 id="mk-heading">${label}</h2>${body}${shapeBox}${buy}${note}</div>`;
+    return `<div class="mk-main" data-grade="${esc(m.id)}" data-geometry="${esc(shape)}">${body}${shapeBox}${buy}${note}</div>`;
   }
 
   function renderCalculator() {
     $('#making').innerHTML = techMarkup(material(), state.shape);
     const s = E.shape(state.shape),
       m = material();
-    $('#selected').innerHTML =
-      `<strong>${esc(m.grade)}</strong><span>${esc(m.groupName)}</span><button type="button" class="jump-grade" data-tech aria-controls="making">Как получают ↓</button>${m.analogs.length ? '<button type="button" class="jump-grade" data-jump-grade>Сравнить обозначения ↓</button>' : ''}`;
+    $('#mc-grade-name').textContent = gradeName(m);
+    $('#selected').dataset.groupColor = m.group;
+    $('#formulaGrade').textContent = gradeName(m);
+    $('#tech-title').textContent = m.technology.label;
+    const profiles = all('[data-shape]');
+    for (const button of profiles) button.setAttribute('aria-pressed', String(button.dataset.shape === s.id));
+    const other = !profiles.some((b) => b.dataset.shape === s.id);
+    $('.mc-more').classList.toggle('is-active', other);
+    $('#shape-other').textContent = other ? ' · ' + s.name : '';
     $<HTMLSelectElement>('#shape').value = state.shape;
     $<HTMLSelectElement>('#mode').innerHTML =
-      '<option value="mass">Массу по размерам</option>' +
+      '<option value="mass">Масса по размерам</option>' +
       (normRecord() ? ['L'] : s.solve).map((k) => `<option value="${k}">${esc(label(k))} по массе</option>`).join('') +
       '<option value="quantity">Количество из массы</option>';
     if (state.mode !== 'mass' && state.mode !== 'quantity' && (!s.solve.includes(state.mode) || (normRecord() && state.mode !== 'L')))
       state.mode = 'mass';
     $<HTMLSelectElement>('#mode').value = state.mode;
-    $('#fields').innerHTML = s.fields.map(field).join('');
+    $('#fields').innerHTML = (normRecord() ? ['L'] : s.fields).map(field).join('');
     $('#targetrow').hidden = state.mode === 'mass';
     $('#targetlabel').textContent = state.mode === 'quantity' ? 'Доступная масса' : 'Известная масса партии';
-    $<HTMLInputElement>('#target').value = String(state.target);
-    $<HTMLInputElement>('#count').value = String(state.count);
+    $<HTMLInputElement>('#target').value = inputValue(state.target);
+    $<HTMLInputElement>('#count').value = inputValue(state.count);
+    $('#count-label').textContent = state.mode === 'quantity' ? 'Количество · итог' : 'Количество';
     $<HTMLInputElement>('#count').readOnly = state.mode === 'quantity';
-    $<HTMLInputElement>('#density').value = String(state.rho);
+    $<HTMLInputElement>('#density').value = inputValue(state.rho);
     $<HTMLInputElement>('#price').value = state.price;
     $('#shapenote').textContent = normRecord()
-      ? 'Масса — по выбранной строке ГОСТ. Геометрия служит для наглядного представления; площадь поверхности оценочная.'
-      : s.note || 'Расчёт по геометрии и выбранной плотности. Размеры — в миллиметрах.';
+      ? s.fields
+          .filter((k) => k !== 'L')
+          .map((k) => label(k) + ' ' + fmt(state.params[k], 6) + ' мм')
+          .join(' · ')
+      : s.note || '';
     renderNormPicker();
     renderDensityNote();
-    renderFormula();
     compute();
   }
   function renderDensityNote() {
     const m = material();
+    $('#density-value').textContent = fmt(state.rho, 6) + ' кг/м³';
+    if (!m.density && !state.customDensity) $('#density-value').prepend('≈ ');
     $('#densitynote').textContent = state.customDensity
       ? 'Плотность задана вами. Используйте значение для нужной марки, температуры и состояния материала.'
       : m.density
@@ -280,33 +289,42 @@ export async function initMetal(host: HTMLElement) {
       $('#resultcontent').hidden = false;
       $('#errorresult').hidden = true;
       all('[data-save]').forEach((b) => (b.disabled = false));
-      const title = state.mode === 'mass' ? 'Масса партии' : state.mode === 'quantity' ? 'Полных изделий из массы' : label(state.mode);
+      const title =
+        state.mode === 'mass' ? (count === 1 ? 'Масса детали' : 'Масса партии') : state.mode === 'quantity' ? 'Полных изделий' : label(state.mode)!;
+      const reading = state.mode === 'mass' ? fmt(result.total) : state.mode === 'quantity' ? fmt(count, 0) : fmt(answer, 6);
+      const unit = state.mode === 'mass' ? 'кг' : state.mode === 'quantity' ? 'шт.' : 'мм';
       $('#resultlabel').textContent = title;
-      $('#mainresult').textContent =
-        state.mode === 'mass' ? fmt(result.total) + ' кг' : state.mode === 'quantity' ? fmt(count, 0) + ' шт.' : fmt(answer, 6) + ' мм';
+      $('#shapenote').hidden = !$('#shapenote').textContent;
+      const suffix = document.createElement('span');
+      suffix.textContent = ' ' + unit;
+      $('#mainresult').replaceChildren(reading, suffix);
+      $('#mainresult').classList.toggle('mc-long', reading.length > 8);
+      $('#mc-compact-label').textContent = title;
+      $('#mc-compact-value').textContent = reading + ' ' + unit;
+      $('#mc-compact').hidden = false;
       $('#subresult').textContent =
         state.mode === 'quantity'
-          ? 'Остаток: ' +
+          ? 'Остаток ' +
             fmt(Math.abs(state.target - result.total) < 8 * Number.EPSILON * state.target ? 0 : state.target - result.total) +
-            ' кг. Без отходов резки.'
-          : fmt(result.count, 0) + ' шт. × ' + fmt(result.mass) + ' кг';
-      $('#metrics').innerHTML = [
-        ['Масса одной детали', fmt(result.mass) + ' кг'],
-        ['Масса партии', fmt(result.total) + ' кг'],
-        ['Объём партии', fmt(result.volume, 8) + ' м³'],
-        ['Полная поверхность', fmt(result.surface, 5) + ' м²'],
-        ['Масса 1 метра', result.kgPerM === null ? 'Не применяется' : fmt(result.kgPerM) + ' кг/м'],
-        ['Стоимость партии', price === null ? 'Цена не указана' : fmt(result.total * price, 2) + ' ₽'],
-      ]
-        .map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`)
-        .join('');
+            ' кг без учёта резки'
+          : count > 1
+            ? fmt(count, 0) + ' шт. × ' + fmt(result.mass) + ' кг'
+            : gradeName(material()) + ' · ' + (normRecord()?.designation || E.shape(state.shape).name);
+      $('#mc-cost').hidden = price === null;
+      $('#mc-cost').textContent = price !== null ? 'Стоимость ' + fmt(result.total * price, 2) + ' ₽' : '';
+      const metrics = [];
+      if (state.mode !== 'mass') metrics.push(['Масса партии', fmt(result.total) + ' кг']);
+      if (result.kgPerM !== null) metrics.push(['Масса 1 м', fmt(result.kgPerM) + ' кг']);
+      metrics.push(['Объём', fmt(result.volume, 8) + ' м³'], ['Площадь', fmt(result.surface, 5) + ' м²']);
+      $('#metrics').hidden = false;
+      $('#metrics').innerHTML = metrics.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+      $('.mc-method').hidden = false;
       $('#method').textContent =
         'Масса = объём × плотность. Площадь включает внутренние поверхности и торцы. Допуски, припуски, окалина и отходы в расчёт не входят.';
       $('#model3d').hidden = state.view !== '3d';
       $('#drawing').hidden = state.view !== 'section';
-      draw(actualParams);
+      if (state.view === 'section') draw(actualParams);
       if (state.view === '3d') $('#boardcaption').textContent = E.shape(state.shape).name + ' · объёмная модель';
-      renderFormula();
       if (state.view === '3d') window.MetalViewer.update(state.shape, actualParams, material().group, normRecord());
       const nr = normRecord();
       if (nr)
@@ -323,13 +341,15 @@ export async function initMetal(host: HTMLElement) {
       $('#modeltools').hidden = true;
       $('#error').textContent = e instanceof Error ? e.message : 'Проверьте исходные данные.';
       $('#error').hidden = false;
+      $('#mc-issue').textContent = $('#error').textContent;
       $('#resultcontent').hidden = true;
+      $('#mc-compact').hidden = $('#metrics').hidden = $('.mc-method').hidden = true;
+      $('#pricewarn').hidden = true;
       $('#errorresult').hidden = false;
       all('[data-save]').forEach((b) => (b.disabled = true));
       all<HTMLInputElement>('[data-param]')
         .filter((x) => x.dataset.param === state.mode)
         .forEach((x) => (x.value = ''));
-      draw(null);
       $('#drawing').hidden = true;
       $('#model3d').hidden = true;
       $('#modelstatus').textContent = 'Модель появится после исправления исходных данных.';
@@ -388,8 +408,7 @@ export async function initMetal(host: HTMLElement) {
       )
       .join('');
   }
-  function renderMaterial(target: HTMLElement) {
-    const m = material();
+  function renderMaterial(target: HTMLElement, m = material()) {
     target.innerHTML = `<div class="materialhead"><div><h2>${esc(gradeName(m))}</h2><p>${esc(m.subgroup)}</p></div><button data-compare="${esc(m.id)}">${state.compared.includes(m.id) ? 'Убрать из сравнения' : 'Добавить в сравнение'}</button></div>
  ${target.id === 'librarycard' ? techMarkup(m) : ''}
  <div class="materialgrid"><div><h3>Химический состав</h3><div class="tiles">${elementTiles(m)}</div>${wallTable(m)}<p class="help">${m.chem.length ? 'Значения приведены в процентах по массе. Перед заказом сверьте состав с требованиями к изделию.' : 'Для этой записи состав зависит от степени раскисления.'}</p>
@@ -416,6 +435,7 @@ export async function initMetal(host: HTMLElement) {
   }
 
   function renderSearch() {
+    if (state.tab === 'library') return renderLibrary();
     const found = E.search(D.materials, state.query, state.group);
     $('#found').textContent = 'Найдено ' + found.length + ' из ' + D.materials.length;
     $('#resultlist').innerHTML = found
@@ -428,7 +448,6 @@ export async function initMetal(host: HTMLElement) {
     $('#nosearch').hidden = found.length !== 0;
     $('#moresearch').hidden = found.length <= state.limit;
     $('#moresearch').textContent = 'Показать ещё ' + Math.min(30, Math.max(0, found.length - state.limit));
-    if (state.tab === 'library') renderLibrary();
   }
   function renderLibrary() {
     const found = E.search(D.materials, state.query, state.group);
@@ -438,7 +457,7 @@ export async function initMetal(host: HTMLElement) {
       .slice(0, state.limit)
       .map(
         (m) =>
-          `<button data-material="${esc(m.id)}"><strong>${esc(m.grade)}</strong><span>${esc(m.groupName)}<br>${esc(m.subgroup)}</span>${matchNote(m)}</button>`,
+          `<button data-material="${esc(m.id)}" aria-pressed="${m.id === inspected.id}"><strong>${esc(m.grade)}</strong><span>${esc(m.groupName)}<br>${esc(m.subgroup)}</span>${matchNote(m)}</button>`,
       )
       .join('');
     $('#morelibrary').hidden = found.length <= state.limit;
@@ -449,18 +468,20 @@ export async function initMetal(host: HTMLElement) {
       b.setAttribute('aria-selected', String(b.dataset.tab === tab));
       b.tabIndex = b.dataset.tab === tab ? 0 : -1;
     });
-    $('#calcpanel').hidden = tab !== 'calc';
+    $('#searchresults').hidden = tab !== 'calc';
     $('#librarypanel').hidden = tab !== 'library';
     $('#comparepanel').hidden = tab !== 'compare';
     $('#searchbox').hidden = tab === 'compare';
-    $('#basket').hidden = tab === 'library';
-    if (tab === 'library') {
-      state.limit = 30;
-      renderLibrary();
-      renderMaterial($('#librarycard'));
-      $('#searchresults').hidden = true;
-    }
+    $('.mc-dialog-body').scrollTop = 0;
     if (tab === 'compare') renderCompare();
+    else {
+      renderSearch();
+      if (tab === 'library') renderMaterial($('#librarycard'), inspected);
+    }
+  }
+  function updateCount() {
+    const total = state.compared.length ? ' (' + state.compared.length + ')' : '';
+    $('#comparecount').textContent = $('#mc-compare-total').textContent = total;
   }
   function toggleCompare(id: string) {
     const i = state.compared.indexOf(id);
@@ -473,9 +494,9 @@ export async function initMetal(host: HTMLElement) {
       state.compared.push(id);
     }
     persist();
-    $('#comparecount').textContent = state.compared.length ? ' (' + state.compared.length + ')' : '';
+    updateCount();
     renderMaterial($('#materialcard'));
-    renderMaterial($('#librarycard'));
+    renderMaterial($('#librarycard'), inspected);
     renderCompare();
   }
   function renderCompare() {
@@ -564,7 +585,8 @@ export async function initMetal(host: HTMLElement) {
           `<tr><td>${esc(r.name)}<br><small>${esc(r.grade)} · ${esc(r.params)}</small></td><td>${fmt(r.count, 0)}</td><td>${fmt(r.total)}</td><td>${fmt(r.surface, 5)}</td><td>${r.cost === null ? '—' : fmt(r.cost, 2)}</td><td><button class="remove" data-remove="${i}" aria-label="Удалить позицию ${i + 1}">Убрать</button></td></tr>`,
       )
       .join('');
-    $('#basketempty').hidden = list.length > 0;
+    $('#basket').hidden = $('#mc-basket-link').hidden = list.length === 0;
+    $('#mc-basket-link').textContent = 'К спецификации (' + list.length + ') ↓';
     $('#baskettotal').textContent = list.length ? listTotal(list) : '';
     $<HTMLButtonElement>('#exportcsv').disabled = !list.length;
     $<HTMLButtonElement>('#clearbasket').disabled = !list.length;
@@ -697,23 +719,11 @@ export async function initMetal(host: HTMLElement) {
       toast('Не удалось прочитать сохранённую ссылку. Показан исходный пример.');
     }
   }
-  function renderFormula() {
-    const m = material();
-    $('#formulaGrade').textContent = gradeName(m);
-    $('#formulaTiles').innerHTML = elementTiles(m);
-    $('#formulaLine').textContent = m.wall ? 'Состав по толщине стенки' : m.chem.length ? 'Основные элементы' : 'Уточните марку';
-    $('#formulaNote').textContent = m.wall
-      ? 'Содержание углерода и кремния для разной толщины стенки приведено в таблице в карточке марки.'
-      : m.chem.length
-        ? 'Массовые доли в процентах. Точный состав плавки указан в документе о качестве.'
-        : 'Выберите степень раскисления по документу о качестве.';
-    $('#showChem').hidden = !m.chem.length;
-  }
   function renderNormPicker() {
     const rows = S.records.filter((r) => r.shape === state.shape);
-    $<HTMLSelectElement>('#basis').innerHTML =
-      '<option value="custom">Произвольные размеры</option>' + (rows.length ? '<option value="standard">Сортамент по ГОСТ</option>' : '');
-    $<HTMLSelectElement>('#basis').value = normRecord() ? 'standard' : 'custom';
+    $('#basis').hidden = !rows.length;
+    const source = normRecord() ? 'standard' : 'custom';
+    for (const b of all('[data-basis]')) b.setAttribute('aria-pressed', String(b.dataset.basis === source));
     $('#normpicker').hidden = !normRecord();
     if (!normRecord()) {
       missingNorm = false;
@@ -768,9 +778,8 @@ export async function initMetal(host: HTMLElement) {
     state.mode = ['mass', 'L', 'quantity'].includes(state.mode) ? state.mode : 'mass';
     renderCalculator();
   }
-  function draw(p: Dimensions | null) {
+  function draw(v: Dimensions) {
     const sh = E.shape(state.shape),
-      v = p || E.defaults(state.shape),
       { D, d, a, b, h, t, s, H, R, angle, holes, db, B } = v;
     const cx = 240,
       cy = 133;
@@ -896,71 +905,82 @@ export async function initMetal(host: HTMLElement) {
       cut = `<path d="${arc}" fill="none" stroke="#143848" stroke-width="${(D - 2 * t) * scale}"/>`;
       note = 'Осевое сечение отвода';
     }
-    const keys = sh.fields.filter((k) => holes || !['holes', 'db', 'B'].includes(k)),
-      dim = keys
-        .slice(0, 6)
-        .map(
-          (k, i) => `<tspan x="${i < 3 ? 15 : 378}" y="${28 + (i % 3) * 22}" font-size="12">${esc(k)} = ${esc(fmt(v[k], 3))} ${E.dims[k][1]}</tspan>`,
-        )
-        .join('');
+    $('#mc-section-sizes').innerHTML = sh.fields
+      .filter((k) => holes || !['holes', 'db', 'B'].includes(k))
+      .map((k) => `<span>${esc(label(k))} <b>${fmt(v[k], 6)} ${E.dims[k][1]}</b></span>`)
+      .join('');
     $('#drawing').innerHTML =
-      `<svg viewBox="0 0 520 275" role="img" aria-label="${esc(sh.name)}: ${esc(note.toLowerCase())} по введённым размерам"><defs><linearGradient id="steelFace" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e0edf1"/><stop offset=".45" stop-color="#96b0be"/><stop offset="1" stop-color="#517589"/></linearGradient></defs><path d="M110 133H370M240 32V235" stroke="#456776" stroke-dasharray="5 5"/><g fill="url(#steelFace)" stroke="#d3e7ee" stroke-width="1.2">${front}</g><g fill="#143848" stroke="#aac7d1" stroke-width="1">${cut}</g><text fill="#d7e9ef">${dim}</text></svg>`;
+      `<svg viewBox="105 20 270 226" role="img" aria-label="${esc(sh.name)}: ${esc(note.toLowerCase())} по введённым размерам"><defs><linearGradient id="steelFace" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e0edf1"/><stop offset=".45" stop-color="#96b0be"/><stop offset="1" stop-color="#517589"/></linearGradient></defs><path d="M110 133H370M240 32V235" stroke="#456776" stroke-dasharray="5 5"/><g fill="url(#steelFace)" stroke="#d3e7ee" stroke-width="1.2">${front}</g><g fill="#143848" stroke="#aac7d1" stroke-width="1">${cut}</g></svg>`;
     $('#boardcaption').textContent = sh.name + ' · ' + note.toLowerCase();
   }
-  $('#showChem').onclick = () => {
-    const el = $<HTMLDetailsElement>('#materialcard details');
-    if (!el || el.hidden) return;
-    el.open = true;
-    $('#materialcard').scrollIntoView({ block: 'start' });
-    el.querySelector('summary')?.focus({ preventScroll: true });
-  };
+  function filterGrades(group = 'all') {
+    state.group = group;
+    state.limit = 30;
+    state.query = search.value;
+    for (const b of all('[data-group]')) b.setAttribute('aria-pressed', String(b.dataset.group === group));
+    renderSearch();
+  }
+  function openPicker(tab: string) {
+    inspected = material();
+    search.value = state.query = '';
+    state.group = 'all';
+    state.limit = 30;
+    for (const b of all('[data-group]')) b.setAttribute('aria-pressed', 'false');
+    setTab(tab);
+    picker.showModal();
+    if (tab !== 'compare') search.focus({ preventScroll: true });
+  }
+  // Не меняем фрагмент URL, в нём может быть сохранён расчёт.
+  for (const link of all<HTMLAnchorElement>('#mc-compact, #mc-basket-link')) {
+    link.onclick = (event) => {
+      event.preventDefault();
+      const section = $(link.hash);
+      section.focus({ preventScroll: true });
+      section.scrollIntoView({ block: 'start' });
+    };
+  }
+  $('#selected').onclick = () => openPicker('calc');
+  $('#use-grade').onclick = () => setMaterial(inspected.id);
+  $('#closesearch').onclick = () => picker.close();
+  picker.addEventListener('click', (event) => {
+    if (event.target !== picker) return;
+    const r = picker.getBoundingClientRect();
+    if (event.clientX < r.left || event.clientY < r.top || event.clientX > r.right || event.clientY > r.bottom) picker.close();
+  });
+  $('#mc-total-shapes').textContent = 'Все ' + E.shapes.length;
   $<HTMLSelectElement>('#shape').innerHTML = E.shapes.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
   $('#groups').innerHTML = Object.entries(D.groups)
     .map(([k, v]) => `<button data-group="${k}" aria-pressed="false">${esc(v)}</button>`)
     .join('');
-  $<HTMLInputElement>('#search').addEventListener('input', (e) => {
-    state.query = (e.target as HTMLInputElement).value;
-    state.group = 'all';
-    state.limit = 30;
-    all('[data-group]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
-    renderSearch();
-    $('#searchresults').hidden = state.tab !== 'calc';
-  });
-  $<HTMLInputElement>('#search').addEventListener('focus', () => {
-    renderSearch();
-    if (state.tab === 'calc') $('#searchresults').hidden = false;
-  });
-  $<HTMLInputElement>('#search').addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') $('#searchresults').hidden = true;
-    if (e.key === 'ArrowDown') {
-      $('#searchresults').hidden = false;
-      $('#resultlist button')?.focus();
+  search.addEventListener('input', () => filterGrades());
+  search.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'Enter') {
+      const first = $<HTMLButtonElement>(state.tab === 'calc' ? '#resultlist button' : '#listing button');
+      if (e.key === 'Enter') first?.click();
+      else first?.focus();
       e.preventDefault();
     }
   });
   $('#resetsearch').onclick = () => {
-    state.query = '';
-    state.group = 'all';
-    state.limit = 30;
-    $<HTMLInputElement>('#search').value = '';
-    all('[data-group]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
-    renderSearch();
-    $('#searchresults').hidden = state.tab !== 'calc';
+    search.value = '';
+    filterGrades();
+    search.focus();
   };
-  $('#closesearch').onclick = () => ($('#searchresults').hidden = true);
   $('#moresearch').onclick = $('#morelibrary').onclick = () => {
     state.limit += 30;
     renderSearch();
-    renderLibrary();
   };
-  $<HTMLSelectElement>('#shape').onchange = (e) => {
+  function selectShape(id: string) {
+    if (id === state.shape) return;
     state.normid = null;
     $<HTMLInputElement>('#normsearch').value = '';
-    state.shape = (e.target as HTMLInputElement).value;
+    state.shape = id;
     state.params = E.defaults(state.shape);
     state.mode = 'mass';
     renderCalculator();
-  };
+  }
+  $<HTMLSelectElement>('#shape').onchange = (e) => selectShape((e.target as HTMLSelectElement).value);
+  for (const b of all('[data-shape]')) b.onclick = () => selectShape(b.dataset.shape!);
   $<HTMLSelectElement>('#mode').onchange = (e) => {
     state.mode = (e.target as HTMLInputElement).value;
     renderCalculator();
@@ -988,7 +1008,7 @@ export async function initMetal(host: HTMLElement) {
   };
   $('#resetdensity').onclick = () => {
     densityReset();
-    $<HTMLInputElement>('#density').value = String(state.rho);
+    $<HTMLInputElement>('#density').value = inputValue(state.rho);
     renderDensityNote();
     compute();
   };
@@ -998,32 +1018,26 @@ export async function initMetal(host: HTMLElement) {
   };
   host.addEventListener('click', (e) => {
     if (!(e.target instanceof Element)) return;
-    if (e.target.closest<HTMLElement>('[data-tech]')) {
-      const b = $('#making');
-      b.focus({ preventScroll: true });
-      b.scrollIntoView({ block: 'start' });
-      return;
-    }
-    if (e.target.closest<HTMLElement>('[data-jump-grade]')) {
-      const heading = $('#materialcard .sectiontitle');
-      heading.tabIndex = -1;
-      heading.focus({ preventScroll: true });
-      heading.scrollIntoView({ block: 'start' });
+    const opener = e.target.closest<HTMLElement>('[data-open]');
+    if (opener) {
+      openPicker(opener.dataset.open!);
       return;
     }
     const m = e.target.closest<HTMLElement>('[data-material]');
-    if (m) setMaterial(m.dataset.material!);
+    if (m) {
+      if (m.closest('#listing')) {
+        inspected = D.materials.find((grade) => grade.id === m.dataset.material)!;
+        for (const row of all('#listing [data-material]')) row.setAttribute('aria-pressed', String(row === m));
+        renderMaterial($('#librarycard'), inspected);
+        $('.mc-grade').scrollIntoView({ block: 'nearest' });
+      } else setMaterial(m.dataset.material!);
+    }
     const c = e.target.closest<HTMLElement>('[data-compare]');
     if (c) toggleCompare(c.dataset.compare!);
     const g = e.target.closest<HTMLElement>('[data-group]');
     if (g) {
-      state.group = state.group === g.dataset.group ? 'all' : g.dataset.group!;
-      state.query = '';
-      state.limit = 30;
-      $<HTMLInputElement>('#search').value = '';
-      all('[data-group]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.group === state.group)));
-      renderSearch();
-      $('#searchresults').hidden = state.tab !== 'calc';
+      search.value = '';
+      filterGrades(state.group === g.dataset.group ? 'all' : g.dataset.group);
     }
     const t = e.target.closest<HTMLElement>('[data-tab]');
     if (t) setTab(t.dataset.tab!);
@@ -1063,16 +1077,21 @@ export async function initMetal(host: HTMLElement) {
     state.count = 1;
     state.target = 10;
     state.price = '';
+    state.material = 'steel-45';
+    $<HTMLDetailsElement>('.mc-density').open = false;
+    renderMaterial($('#materialcard'));
     densityReset();
     renderCalculator();
   };
-  $<HTMLSelectElement>('#basis').onchange = (e) => {
-    $<HTMLInputElement>('#normsearch').value = '';
-    if ((e.target as HTMLInputElement).value === 'custom') {
-      state.normid = null;
-      renderCalculator();
-    } else chooseNorm(S.records.find((r) => r.shape === state.shape));
-  };
+  for (const b of all('[data-basis]'))
+    b.onclick = () => {
+      if (b.getAttribute('aria-pressed') === 'true') return;
+      $<HTMLInputElement>('#normsearch').value = '';
+      if (b.dataset.basis === 'custom') {
+        state.normid = null;
+        renderCalculator();
+      } else chooseNorm(S.records.find((r) => r.shape === state.shape));
+    };
   $<HTMLSelectElement>('#standard').onchange = (e) => {
     $<HTMLInputElement>('#normsearch').value = '';
     chooseNorm(S.records.find((r) => r.shape === state.shape && r.standard === (e.target as HTMLInputElement).value));
@@ -1107,16 +1126,14 @@ export async function initMetal(host: HTMLElement) {
   );
   function restore() {
     loadShare();
-    $<HTMLInputElement>('#search').value = material().grade;
-    state.query = material().grade;
     renderCalculator();
     renderMaterial($('#materialcard'));
-    renderMaterial($('#librarycard'));
-    renderSearch();
     renderBasket();
-    $('#comparecount').textContent = state.compared.length ? ' (' + state.compared.length + ')' : '';
-    setTab('calc');
-    if (location.hash === '#making') requestAnimationFrame(() => $('#making').scrollIntoView({ block: 'start' }));
+    updateCount();
+    if (location.hash === '#making') {
+      $<HTMLDetailsElement>('#mc-production').open = true;
+      requestAnimationFrame(() => $('#mc-production').scrollIntoView({ block: 'start' }));
+    }
   }
   if (!window.MetalViewer) {
     state.view = 'section';
