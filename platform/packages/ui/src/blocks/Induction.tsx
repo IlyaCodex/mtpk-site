@@ -90,6 +90,10 @@ export function Induction({ active }: { active: boolean }) {
                 </label>
                 <div className="calc__contents" id="uh-hbox" />
               </div>
+              <p className="uf-modelhint">
+                Оставьте частоту пустой для автоматического подбора. Введённое значение ограничит список установок. Доля передачи показывает, какая
+                часть выходной мощности нагревает металл.
+              </p>
             </details>
             <details className="calc__details" id="uh-economy">
               <summary>Смена и стоимость электроэнергии</summary>
@@ -138,6 +142,10 @@ export function Induction({ active }: { active: boolean }) {
               step="1"
               aria-label="Частота от 1 до 1000 кГц"
             />
+            <p className="uf-modelhint">
+              Здесь рассчитывается проникновение тока. Для выбора частоты по глубине закалки перейдите в «Подбор по детали» и выберите «Поверхностная
+              закалка».
+            </p>
           </form>
           <noscript>Для расчёта включите JavaScript.</noscript>
         </div>
@@ -161,12 +169,22 @@ export function Induction({ active }: { active: boolean }) {
             <CalculatorCard />
             <dl className="calc__metrics" id="uh-metrics" aria-live="polite" />
             <p className="calc__facts" id="uh-warning" hidden />
+            <div className="uf-lead" id="uh-lead" hidden />
+            <button type="button" className="calc__link" id="uh-auto" data-action="auto-frequency" hidden>
+              Вернуться к автоматическому подбору
+            </button>
             <details id="uh-frequency" className="calc__details" hidden>
-              <summary>Почему выбрана эта частота</summary>
-              <p id="uh-reason" className="calc__facts" />
-              <input id="uh-fslide" type="range" className="calc__slider ym-disable-keys" step="any" aria-label="Сравнить частоты" />
-              <output id="uh-fstatus" className="calc__facts" />
-              <button type="button" data-action="return-point" className="calc__link" />
+              <summary id="uh-heading">Почему выбрана эта частота</summary>
+              <div id="uh-reason" />
+              <div id="uh-bars" className="uf-bars" />
+              <div id="uh-comparison">
+                <div className="uf-hint">Сдвиньте ползунок для сравнения. Выбранная частота и модель сохранятся.</div>
+                <input id="uh-fslide" type="range" className="calc__slider ym-disable-keys" step="any" aria-label="Сравнить частоты" />
+                <output id="uh-fstatus" className="calc__facts" />
+                <div id="uh-difference" className="uf-diff" />
+                <button type="button" data-action="return-point" className="calc__link" />
+              </div>
+              <div id="uh-meaning" className="uf-body" />
             </details>
             <details id="uh-compare" className="calc__details" hidden>
               <summary id="uh-count">Сравнить модели</summary>

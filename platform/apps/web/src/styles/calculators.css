@@ -233,3 +233,95 @@
   .calc__board { print-color-adjust: exact; }
   .calc__dialog, .calc__slider { display: none; }
 }
+
+/* Подбор частоты и сравнение глубины проникновения тока. */
+#uh-picker .calc__result { position: static; min-width: 0; overflow: visible; }
+#uh-picker .calc__form, #uh-picker .calc__field, #uh-picker .calc__metric, #uh-picker .calc__model-link>span { min-width: 0; }
+#uh-picker :is(#uh-warning, .uf-lead, .calc__metric dd, .calc__model-link, .calc__main, #uh-frequency, #uh-auto, #uh-apply, .calc__link) { overflow-wrap: anywhere; white-space: normal; }
+#uh-picker :is(#uh-answer, #uh-frequency, #uh-compare, #uh-lead) { scroll-margin-top: calc(var(--site-header-h, 116px) + 16px); }
+#uh-picker .calc__metric dd { font-variant-numeric: tabular-nums; line-height: 1.35; }
+#uh-picker #uh-warning:not([hidden]) { font-size: 14px; line-height: 1.5; margin-top: 14px; }
+#uh-picker #uh-warning.uf-caution { border-left: 3px solid #dc8b30; padding-left: 12px; color: var(--text-primary); }
+#uh-picker .uf-lead { margin-top: 16px; border-radius: 12px; background: var(--surface-brand-soft); padding: 14px 16px; box-shadow: inset 3px 0 0 var(--teal-600); }
+#uh-picker .uf-lead b { font-size: 17px; line-height: 1.36; color: var(--text-brand); font-variant-numeric: tabular-nums; }
+#uh-picker :is(.uf-lead, #uh-reason, .uf-body, .uf-diff) { font-size: 14px; line-height: 1.52; color: var(--text-primary); }
+#uh-picker :is(.uf-lead, #uh-reason, .uf-body) p { margin: 6px 0 0; }
+#uh-picker .uf-lead small, #uh-picker .uf-hint, #uh-picker .uf-diff { display: block; font-size: 13px; color: var(--text-secondary); line-height: 1.45; margin-top: 9px; }
+#uh-picker #uh-frequency summary { font-size: 15px; line-height: 1.45; text-underline-offset: 4px; }
+#uh-picker #uh-frequency summary:hover { text-decoration: underline; }
+#uh-picker #uh-frequency[open] summary { margin-bottom: 12px; }
+#uh-picker .uf-bars { margin: 16px 0 12px; padding-block: 13px; border-block: 1px solid var(--border-subtle); }
+#uh-picker .uf-lab { font-weight: 600; font-size: 13px; line-height: 1.4; margin-bottom: 10px; }
+#uh-picker .uf-row { display: grid; grid-template-columns: minmax(76px, 1.05fr) minmax(36px, 1.6fr) minmax(68px, 1fr); gap: 9px; align-items: center; margin-block: 8px; font-variant-numeric: tabular-nums; font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+#uh-picker .uf-row strong { font-weight: 500; text-align: right; }
+#uh-picker .uf-row.uf-ref, #uh-picker .uf-row.uf-ref strong { font-weight: 700; color: var(--text-brand); }
+#uh-picker .uf-rail { height: 9px; background: var(--surface-muted); border-radius: 3px; overflow: hidden; }
+#uh-picker .uf-rail i { display: block; height: 100%; border-radius: 3px; background: #84aab9; }
+#uh-picker .uf-ref .uf-rail i { background: var(--teal-600); }
+#uh-picker #uh-fslide { min-height: 28px; width: 100%; margin: 6px 0; }
+#uh-picker #uh-fstatus { margin-top: 0; font-weight: 600; color: var(--text-primary); line-height: 1.5; }
+#uh-picker .uf-pair { margin-top: 15px; }
+#uh-picker .uf-pair p { margin-top: 3px; }
+#uh-picker .uf-body>p { margin-top: 14px; color: var(--text-secondary); font-size: 13px; }
+#uh-picker #uh-auto { margin-top: 12px; text-align: left; line-height: 1.45; }
+#uh-picker .calc__board .calc__main { flex-wrap: wrap; min-width: 0; }
+#uh-picker #uh-answer.uf-depth .calc__board { grid-template-columns: 1fr; text-align: center; padding-inline: 16px; }
+#uh-picker #uh-answer.uf-depth .calc__main { justify-content: center; }
+#uh-picker #uh-answer.uf-depth svg { max-height: 210px; }
+#uh-picker #uh-answer.uf-depth #uh-main { font-size: clamp(21px, 3.4vw, 32px); }
+#uh-picker .calc__total { min-width: 0; }
+#uh-picker .calc__model a>span { display: block; }
+#uh-picker .calc__model a>span>small { display: block; line-height: 1.4; }
+#uh-picker .calc__metric dd { text-wrap: balance; }
+#uh-picker .calc__field { justify-content: flex-end; }
+#uh-picker #uh-metrics dt { text-wrap: pretty; }
+#uh-picker #uh-main { font-variant-numeric: tabular-nums; max-width: 100%; overflow-wrap: anywhere; }
+#uh-picker .uf-modelhint { margin-top: 10px; color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+#uh-picker [hidden] { display: none !important; }
+@media (max-width: 450px) {
+  body:has(#calc-induction:not([hidden])) .to-top { position: static; margin: 16px 15px 16px auto; }
+  #uh-picker .calc__actions { flex-direction: column; gap: 10px; }
+  #uh-picker .calc__actions .btn { flex: 1 0 auto; min-height: 46px; white-space: normal; line-height: 1.35; padding: 11px 12px; }
+  #uh-picker .calc__form-head { gap: 6px; flex-wrap: wrap; }
+  #uh-picker .calc__result-head { flex-wrap: wrap; }
+  #uh-picker .calc__model .calc__link { padding-left: 0; }
+  #uh-picker .calc__model, #uh-picker .calc__model-link { min-width: 0; }
+  #uh-picker .calc__model-link img { flex-shrink: 0; width: 62px; height: 62px; }
+  #uh-picker .calc__form, #uh-picker .calc__result { padding-inline: 14px; }
+  #uh-picker .calc__metrics { gap: 14px 11px; }
+  #uh-picker .calc__metric dd { font-size: 16px; }
+  #uh-picker .uf-lead { padding: 12px; }
+  #uh-picker .uf-row { gap: 6px; grid-template-columns: 82px minmax(22px, 1fr) 74px; }
+}
+@media print {
+  html:has(#calc-induction:not([hidden])) body { background: white; }
+  body:has(#calc-induction:not([hidden])) :is(.header-shell, footer, .cookie-consent, #leadgen, .calc__tabs, .calc__head, .breadcrumb, .v5-header, .calc__notice) { display: none !important; }
+  #calc-induction:not([hidden]) #uh-picker.calc__panel { position: static; display: block; }
+  #kalkulyatory.calc:has(#calc-induction:not([hidden])), #kalkulyatory .calc__inner:has(#calc-induction:not([hidden])) { padding: 0; margin: 0; width: 100%; max-width: none; }
+  #uh-picker .calc__result, #uh-picker .calc__form { padding: 12px; border: 0; box-shadow: none; }
+  #uh-picker .calc__fields, #uh-picker .calc__selects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; margin-block: 8px; }
+  #uh-picker :is(.calc__label, .calc__input input, .calc__select select, .calc__unit, .calc__check, .calc__metric dd, .uf-lead b) { font-size: 12px; line-height: 1.3; }
+  #uh-picker .calc__input, #uh-picker .calc__input input, #uh-picker .calc__select select { min-height: 26px; height: 28px; padding: 2px; }
+  #uh-picker :is(.calc__fields, .calc__selects, .calc__model, .calc__board, .calc__metric) { break-inside: avoid; }
+  #uh-picker .calc__details:not([open]), #uh-picker #uh-compare, #uh-picker .uf-modelhint, #uh-picker #uh-test, #uh-picker .calc__check:has(input:not(:checked)) { display: none !important; }
+  #uh-picker .calc__board, #uh-picker #uh-answer.uf-depth .calc__board { grid-template-columns: 1fr 1fr; min-height: 65px; margin-top: 6px; padding-block: 4px; }
+  #uh-picker .calc__model { margin-top: 8px; padding-block: 4px; }
+  #uh-picker .calc__metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 6px; padding-block: 8px; }
+  #uh-picker #uh-frequency[open] { padding: 8px 0 0; margin: 10px 0 0; break-inside: auto; }
+  #uh-picker #uh-frequency[open] summary { break-after: avoid; }
+  #uh-picker .calc__result { break-before: page; }
+  #uh-picker .calc__form .calc__group { margin-top: 10px; padding-top: 8px; }
+  #uh-picker .calc__form .calc__details { margin-top: 6px; padding-top: 6px; }
+  #uh-picker .calc__model img { height: 52px; width: 68px; }
+  #uh-picker .calc__board svg { max-height: 84px !important; }
+  #uh-picker #uh-frequency :is(p, .uf-body, .uf-lab, .uf-row), #uh-picker #uh-reason, #uh-picker .uf-lead p { font-size: 12px; line-height: 1.3; }
+  #uh-picker #uh-frequency .uf-bars { margin: 6px 0; padding: 4px 0; }
+  #uh-picker #uh-frequency .uf-row, #uh-picker #uh-frequency p { margin-block: 3px; }
+  #uh-picker .uf-pair { margin-top: 7px; }
+  #uh-picker .uf-lead { margin-top: 8px; padding: 8px 12px; }
+  #uh-picker #uh-warning, #uh-picker #uh-frequency, #uh-picker .uf-lead { font-size: 13px; }
+  #uh-picker #uh-auto, #uh-picker #uh-comparison { display: none !important; }
+  #uh-picker .calc__result, #uh-picker #uh-frequency[open] { overflow: visible; break-inside: auto; }
+  #uh-picker .uf-bars, #uh-picker .uf-pair, #uh-picker .uf-lead { break-inside: avoid; }
+  #uh-picker .uf-rail i { print-color-adjust: exact; }
+}

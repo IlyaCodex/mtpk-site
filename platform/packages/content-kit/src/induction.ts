@@ -1,5 +1,5 @@
 /**
- * Индукционный нагрев. Расчёт по методике пакета от 15.12.2026 (версия 4).
+ * Индукционный нагрев. Расчёт по методике пакета от 15.12.2026 (редакция 5).
  * Паспортные диапазоны относятся к разным исполнениям. Частота для пробы
  * не является уставкой, расчётная толщина нагрева может отличаться от глубины закалки.
  */
@@ -588,6 +588,8 @@ export interface DepthInput {
   mu: number | string;
   rho: number | string;
   inverse: boolean;
+  /** Неокруглённая пара из предыдущего направления расчёта или из проверенной ссылки. */
+  pair?: Pick<DepthResult, 'freq' | 'delta' | 'rho' | 'mu'>;
 }
 export type DepthResult = { state: string; freq: number; delta: number; mu: number; rho: number; inverse: boolean; matches: Machine['fam'][] };
 export type HeatingResult = Exclude<ReturnType<typeof solve>, InputError>;
@@ -630,7 +632,7 @@ export function number(s: unknown) {
   const str = String(s ?? '')
     .trim()
     .replace(/[\u00a0\u202f]/g, ' ');
-  if (!/^(?:(?:\d+|\d{1,3}(?: \d{3})+)(?:[.,]\d{1,8})?|[.,]\d{1,8})$/.test(str)) return NaN;
+  if (!/^(?:(?:\d+|\d{1,3}(?: \d{3})+)(?:[.,]\d{1,20})?|[.,]\d{1,20})$/.test(str)) return NaN;
   return Number(str.replace(/ /g, '').replace(',', '.'));
 }
 export function fmt(n: number, q = 2) {
@@ -770,7 +772,7 @@ export const prop: Record<string, { name: string; rho: number; mu: number }> = {
 export function skin(f: number, rho: number, mu: number) {
   return 1000 * Math.sqrt((rho * 1e-6) / (Math.PI * 4e-7 * Math.PI * mu * f * 1000));
 }
-function needed(delta: number, rho: number, mu: number) {
+export function needed(delta: number, rho: number, mu: number) {
   return (rho * 1e-6) / (Math.PI * 4e-7 * Math.PI * mu * (delta / 1000) ** 2 * 1000);
 }
 function test(obj: Record<string, unknown>, ks: string[]): InputError | undefined {
@@ -781,13 +783,51 @@ function test(obj: Record<string, unknown>, ks: string[]): InputError | undefine
     obj[key] = x;
   }
 }
-const within = (x: number, ab: number[]) => x >= ab[0] - 1e-9 && x <= ab[1] + 1e-9;
+const within = (x: number, ab: number[]) => x >= ab[0] && x <= ab[1];
+export const catalogPoints = [...new Set(machines.flatMap((m) => m.b.flat()))].sort((a, b) => a - b);
+
+/** Показываем, с какой стороны от паспортной границы находится значение. */
+export function frequencyText(f: number) {
+  if (!Number.isFinite(f) || f <= 0) return '—';
+  const precision = Math.max(2, Math.min(14, Math.ceil(-Math.log10(f)) + 2));
+  const near = catalogPoints.find((n) => Math.abs(f - n) < 0.005 && f !== n);
+  if (near !== undefined && (+f.toFixed(precision) === near || Math.abs(f - near) < 0.001)) {
+    for (let i = 3; i <= 14; i++) {
+      const rounded = +f.toFixed(i);
+      if (rounded !== near && Math.abs(rounded - f) < Math.abs(f - near) * 0.01) return fmt(f, i);
+    }
+    return (f < near ? 'чуть ниже ' : 'чуть выше ') + fmt(near);
+  }
+  return fmt(f, precision);
+}
+
+export function canInvertDepth(result: DepthResult) {
+  return result.inverse ? within(result.freq, limits.freq) : within(result.delta, limits.delta);
+}
+
+export function validDepthPair(freq: number, delta: number, rho: number, mu: number) {
+  return freq > 0 && delta > 0 && Math.abs(skin(freq, rho, mu) / delta - 1) < 8 * Number.EPSILON;
+}
+
 export function depth(s: DepthInput): DepthResult | InputError {
-  const p = { ...s, freq: number(s.freq), delta: number(s.delta), mu: number(s.mu), rho: number(s.rho) },
+  const { pair, ...input } = s;
+  const p = { ...input, freq: number(s.freq), delta: number(s.delta), mu: number(s.mu), rho: number(s.rho) },
     err = test(p, ['rho', 'mu', p.inverse ? 'delta' : 'freq']);
   if (err) return err;
-  if (p.inverse) p.freq = needed(p.delta, p.rho, p.mu);
-  else p.delta = skin(p.freq, p.rho, p.mu);
+  if (
+    pair &&
+    pair.rho === p.rho &&
+    pair.mu === p.mu &&
+    (p.inverse ? p.delta === pair.delta : p.freq === pair.freq) &&
+    validDepthPair(pair.freq, pair.delta, p.rho, p.mu)
+  ) {
+    p.freq = pair.freq;
+    p.delta = pair.delta;
+  } else if (p.inverse) {
+    // Только при обращении формулы убираем погрешность вычислений у границ серии.
+    const f = needed(p.delta, p.rho, p.mu);
+    p.freq = catalogPoints.find((n) => Math.abs(f - n) <= 8 * Number.EPSILON * n) ?? f;
+  } else p.delta = skin(p.freq, p.rho, p.mu);
   const matches = [...new Set(machines.filter((m) => m.b.some((b) => within(p.freq, b))).map((m) => m.fam))];
   return { ...p, matches };
 }
@@ -986,7 +1026,9 @@ export function solve(input: HeatingInput) {
   if (!byGrid.length) blocks.push('Для этой задачи в отобранных сериях нет исполнения на ' + s.grid + ' В. Проверьте питание.');
   else if (!byCool.length) blocks.push('В каталоге нет сочетания выбранной сети и охлаждения. Снимите ограничение по охлаждению, если это возможно.');
   else if (!byFreq.length)
-    blocks.push('Частота ' + fmt(s.freq, 5) + ' кГц вне доступных диапазонов для этой задачи и сети. Уточните частоту или оставьте поле пустым.');
+    blocks.push(
+      'Частота ' + frequencyText(s.freq) + ' кГц вне доступных диапазонов для этой задачи и сети. Уточните частоту или оставьте поле пустым.',
+    );
   else if (!byDia.length)
     blocks.push(
       'Диаметр ' + fmt(s.d) + ' мм выходит за типовые размеры выбранных установок. Проверьте возможность изготовления специального индуктора.',

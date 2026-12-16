@@ -1,5 +1,9 @@
 import {
   mats,
+  frequencyText,
+  catalogPoints,
+  validDepthPair,
+  canInvertDepth,
   tasks,
   shapes,
   init,
@@ -24,6 +28,7 @@ import {
 } from '@mtpk/content-kit/induction';
 import { $, $$ } from './dom';
 import { saveCalculation, showCard, transferCalculation } from './calculator-card';
+import { depthNote, freqUnit, fmtD, mmText, guideFor, refFor, timerNote } from './induction-guide';
 import { inductionGoal } from './consent';
 
 /** Четвёртая вкладка T18. Переключение вкладок и адрес страницы обслуживает calculators.ts. */
@@ -48,6 +53,7 @@ export function initInduction(host: HTMLElement) {
     slide: HTMLInputElement;
     fslide: HTMLInputElement;
     'p-freq': HTMLInputElement;
+    frequency: HTMLDetailsElement;
     extra: HTMLDetailsElement;
     test: HTMLDetailsElement;
     economy: HTMLDetailsElement;
@@ -96,14 +102,18 @@ export function initInduction(host: HTMLElement) {
     mu: ['Относительная проницаемость', ''],
     delta: ['Глубина проникновения тока', 'мм'],
   };
+  function fieldText(value: unknown, key: string) {
+    if (typeof value !== 'number')
+      return String(value ?? '')
+        .replace('.', ',')
+        .replace(/[^\d ,\u00a0\u202f]/g, '');
+    if (key === 'freq' && catalogPoints.some((n) => Math.abs(value - n) < 1e-4 && value !== n)) return String(value).replace('.', ',');
+    return value.toLocaleString('ru-RU', { useGrouping: false, maximumFractionDigits: key === 'freq' || key === 'delta' ? 10 : 8 });
+  }
   function inp(k: string, model: HeatingInput | DepthInput = s, lab = '', optional = false) {
     const [label, unit] = tpl[k],
       id = 'uh-' + (model === s ? 'p-' : 'd-') + k;
-    return `<label class="calc__field" for="${id}"><span class="calc__label">${lab || label}</span><span class="calc__input"><input class="ym-disable-keys" id="${id}" name="${k}" type="text" autocomplete="off" spellcheck="false" inputmode="decimal" maxlength="18" ${optional ? 'placeholder="Авто"' : ''} value="${String(
-      Reflect.get(model, k) ?? '',
-    )
-      .replace('.', ',')
-      .replace(/[^\d ,\u00a0\u202f]/g, '')}"><span class="calc__unit">${unit}</span></span></label>`;
+    return `<label class="calc__field" for="${id}"><span class="calc__label">${lab || label}</span><span class="calc__input"><input class="ym-disable-keys" id="${id}" name="${k}" type="text" autocomplete="off" spellcheck="false" inputmode="decimal" maxlength="24" ${optional ? 'placeholder="Авто"' : ''} value="${fieldText(Reflect.get(model, k), k)}"><span class="calc__unit">${unit}</span></span></label>`;
   }
   function defDepth(): DepthInput {
     return { state: 'hot', freq: 20, delta: 3.56, mu: 1, rho: 1, inverse: false };
@@ -124,7 +134,6 @@ export function initInduction(host: HTMLElement) {
   const voltage = (m: Machine) => m.v + ' В, ' + (m.v === 380 ? '3 фазы' : '1 фаза');
   const massName = (x: number) => (x < 0.1 ? unit(x * 1000, 'г', 3) : unit(x, 'кг', 3));
   const pwr = (a: number, b: number) => range(a, b, b < 1 ? 3 : 1) + ' кВт';
-  const fmtD = (x: number) => fmt(x, x < 0.01 ? 5 : 3);
   function size(r: HeatingResult) {
     const { s: t, sh: k } = r;
     switch (k) {
@@ -236,7 +245,7 @@ export function initInduction(host: HTMLElement) {
     el('rateMode').checked = s.rateMode;
     el('opt-cool').hidden = s.task !== 'repair';
     el('conditions').innerHTML =
-      inp('freq', s, 'Частота', true) +
+      inp('freq', s, 'Частота вручную', true) +
       inp('low') +
       inp('high') +
       inp('margin') +
@@ -302,12 +311,12 @@ export function initInduction(host: HTMLElement) {
     return shift ? range(shift[0], shift[1], 0) + ' шт.' + (m.good ? '' : '*') : 'Вне таймера';
   }
   function frequency(m: Candidate) {
-    return m.point.f ? (m.point.kind === 'manual' ? 'Задано ' : '≈ ') + unit(m.point.f, 'кГц', 4) : band(m);
+    return m.point.f ? (m.point.kind === 'manual' ? 'Задано ' : '≈ ') + freqUnit(m.point.f) : band(m);
   }
   function threshold(m: Candidate) {
     return 'Передача от ' + fmt(Math.ceil(m.need * 10 - 1e-8) / 10, 1) + ' %';
   }
-  function request(r: HeatingResult, m?: Candidate) {
+  function request(r: HeatingResult, m?: Candidate, guide = guideFor(r, m)) {
     const t = r.s;
     return [
       tasks[t.task] + '. ' + r.mat.name + ', ' + size(r) + '.',
@@ -331,9 +340,11 @@ export function initInduction(host: HTMLElement) {
         pwr(r.lo, r.hi) +
         '.',
       t.grid !== 'any' ? 'Сеть ' + t.grid + ' В.' : '',
-      t.freq ? 'Заданная частота ' + unit(t.freq, 'кГц', 5) + '.' : '',
-      m ? modelText(m) + '. ' + m.url : '',
+      t.freq ? 'Частота вручную ' + freqUnit(t.freq) + '. ' + guide.warning : '',
+      m ? (m.flaws.length ? 'Проверяемая установка. ' : '') + modelText(m) + '. ' + m.url : '',
       m?.point.f && m.point.kind !== 'manual' && !m.flaws.length ? 'Частота для пробы ' + frequency(m) + '.' : '',
+      !t.freq && m?.point.f && !m.flaws.length ? guide.lead : '',
+      timerNote(m),
       'План ' + unit(r.plan, 'шт.', 0) + ' за ' + unit(t.shift, 'ч') + '.',
       m && !m.flaws.length
         ? 'При полной мощности ' + range(m.fast, m.slow, 2) + ' с, за смену ' + production(m) + '.' + (!m.robust ? ' ' + threshold(m) : '')
@@ -346,34 +357,137 @@ export function initInduction(host: HTMLElement) {
       .filter(Boolean)
       .join('\n');
   }
-  function slide() {
-    if (!current) return;
-    const f = Number(el('fslide').value),
-      m = current;
-    const matches = m.b.filter(([lo, hi]) => lo <= f && hi >= f);
-    const status = matches.length > 1 ? 'Граница исполнений' : f < m.band[0] || f > m.band[1] ? 'Нужно другое исполнение' : 'В выбранном диапазоне';
-    const hot = result?.mat.c && result.s.t1 >= 770;
-    el('fstatus').textContent = unit(f, 'кГц') + ' · ' + status + (hot ? ' · проникновение тока ' + unit(skin(f, 1, 1), 'мм', 3) : '');
+  // Текст и подписи графика не участвуют в выборе модели.
+  function node(tag: string, text = '', className = '') {
+    const n = document.createElement(tag);
+    if (className) n.className = className;
+    n.textContent = text;
+    return n;
   }
-  function frequencyPanel(r: HeatingResult, m?: Candidate) {
-    const box = el('frequency');
-    box.hidden = !m || !!m.flaws.length || !m.point.f;
-    if (!m || box.hidden) return;
-    const start = m.point.f!;
+  function note(title: string, text: string) {
+    const box = node('div', '', 'uf-pair');
+    box.append(node('b', title), node('p', text));
+    return box;
+  }
+  function graph(points: number[], props: { rho: number; mu: number }, base: number) {
+    const frequencies = [...new Set(points)].sort((a, b) => a - b);
+    el('bars').replaceChildren(
+      node('div', 'Частота и глубина проникновения тока', 'uf-lab'),
+      ...frequencies.map((f) => {
+        const row = node('div', '', f === base ? 'uf-row uf-ref' : 'uf-row');
+        const rail = node('span', '', 'uf-rail'),
+          bar = node('i');
+        bar.style.width = (100 * Math.sqrt(frequencies[0] / f)).toFixed(3) + '%';
+        rail.append(bar);
+        row.append(node('span', freqUnit(f)), rail, node('strong', mmText(skin(f, props.rho, props.mu))));
+        return row;
+      }),
+    );
+  }
+  function slide() {
+    if (!current?.point.f || !result || el('comparison').hidden) return;
+    const input = el('fslide'),
+      f = Number(input.value),
+      base = current.point.f;
+    const matches = current.b.filter(([lo, hi]) => lo <= f && hi >= f);
+    const status =
+      matches.length > 1
+        ? 'Общая граница двух исполнений'
+        : f < current.band[0] || f > current.band[1]
+          ? 'Другое исполнение'
+          : 'В выбранном диапазоне';
+    const { props } = refFor(result);
+    const value = freqUnit(f) + (props ? ' · ' + mmText(skin(f, props.rho, props.mu)) : '') + ' · ' + status;
+    el('fstatus').textContent = value;
+    input.setAttribute('aria-valuetext', value);
+    const diff = Math.abs(Math.sqrt(base / f) - 1) * 100;
+    el('difference').textContent =
+      diff < 0.00001
+        ? 'Исходная точка сравнения.'
+        : 'По сравнению с ' + freqUnit(base) + ' глубина проникновения тока ' + (f < base ? 'больше' : 'меньше') + ' на ' + fmt(diff, 1) + ' %.';
+  }
+  function frequencyPanel(guide: ReturnType<typeof guideFor>, m?: Candidate) {
+    const { manual, f, ref, info } = guide;
+    el('auto').hidden = !manual;
+    el('auto').textContent = mode === 'reverse' ? 'Снять ограничение по частоте' : 'Вернуться к автоматическому подбору';
+    el('lead').hidden = el('frequency').hidden = false;
+    const hero = manual && mode !== 'reverse' ? guide.auto || guide.lead : guide.lead;
+    el('lead').replaceChildren(node('b', guide.title));
+    if (hero) el('lead').append(node('p', hero));
+    if (f && ref.props)
+      el('lead').append(
+        node(
+          'small',
+          ref.props.name + '. Глубина проникновения тока при ' + freqUnit(f) + ' ≈ ' + mmText(skin(f, ref.props.rho, ref.props.mu)) + '.',
+        ),
+      );
+    el('heading').textContent = manual ? 'Что даст другая частота' : f ? 'Почему выбрана эта частота' : 'Что влияет на выбор частоты';
+    el('reason').replaceChildren(
+      ...[manual && hero !== guide.lead ? guide.lead : '', guide.why, guide.limit].filter(Boolean).map((t) => node('p', t)),
+    );
+    if (f && m && guide.valid) {
+      el('comparison').hidden = false;
+      const input = el('fslide');
+      input.min = String(m.b[0][0]);
+      input.max = String(m.b.at(-1)![1]);
+      input.value = String(f);
+      $('[data-action="return-point"]', host)!.textContent = 'Вернуть ' + freqUnit(f);
+      slide();
+      if (ref.props) {
+        el('bars').hidden = false;
+        const [lo, hi] = m.band,
+          auto = guide.point?.f;
+        graph([lo, f, hi, ...(auto && auto >= lo && auto <= hi ? [auto] : [])], ref.props, f);
+      }
+    }
+    const body = el('meaning');
+    body.replaceChildren(
+      note('Если снизить частоту', info.lower),
+      note('Если повысить частоту', info.higher),
+      note('Что проверить на детали', info.test),
+    );
+    if (guide.extra) body.append(note('Чем глубина закалки отличается от глубины проникновения тока', guide.extra));
+    if (guide.catalog && m)
+      body.append(
+        node(
+          'p',
+          'Для ' +
+            m.name +
+            (m.b.length > 1 ? ' предусмотрены отдельные исполнения на ' : ' указан диапазон ') +
+            guide.catalog +
+            '. Фактическую частоту проверяют под нагрузкой с индуктором и деталью.',
+        ),
+      );
+    body.append(node('p', ref.note));
+  }
+  function depthPanel(d: DepthResult) {
+    const base = freqUnit(d.freq),
+      twice = freqUnit(2 * d.freq);
+    el('lead').hidden = el('frequency').hidden = el('bars').hidden = false;
+    el('heading').textContent = 'Как частота влияет на проникновение тока';
+    graph([d.freq / 2, d.freq, d.freq * 2], d, d.freq);
     el('reason').textContent =
-      m.point.kind === 'manual'
-        ? 'Частота задана вручную.'
-        : m.point.kind === 'case'
-          ? 'Для пробы принята глубина проникновения тока в 1,5 раза больше глубины закалки. Режим проверяют на образце.'
-          : m.point.kind === 'seat'
-            ? 'Для сравнения взята нижняя граница диапазона.'
-            : 'Частота выбрана по сечению заготовки и диапазону установки.';
-    const input = el('fslide');
-    input.min = String(m.b[0][0]);
-    input.max = String(m.b.at(-1)![1]);
-    input.value = String(start);
-    $('[data-action="return-point"]', host)!.textContent = 'Вернуть ' + unit(start, 'кГц', 4);
-    slide();
+      'Оставим свойства металла неизменными. При переходе с ' +
+      base +
+      ' на ' +
+      twice +
+      ' глубина проникновения тока уменьшится с ' +
+      mmText(d.delta) +
+      ' до ' +
+      mmText(d.delta / Math.SQRT2) +
+      '.';
+    el('meaning').replaceChildren(
+      note('Если снизить частоту вдвое', 'Глубина возрастёт примерно на 41,4 %. Тепло будет выделяться глубже в металле.'),
+      note('Если повысить частоту вдвое', 'Глубина уменьшится примерно на 29,3 %. Нагрев сосредоточится ближе к поверхности.'),
+      node(
+        'p',
+        'Глубина обратно пропорциональна квадратному корню из частоты. Сравнение справочно. Соседние значения могут выходить за диапазон конкретной установки.',
+      ),
+    );
+    el('lead').replaceChildren(
+      node('b', 'Для сравнения'),
+      node('p', 'При переходе с ' + base + ' на ' + twice + ' глубина уменьшится примерно на 29,3 %. Удваивать частоту для работы не требуется.'),
+    );
   }
   function compare(r: HeatingResult) {
     const models = r.choices;
@@ -395,7 +509,7 @@ export function initInduction(host: HTMLElement) {
       input.removeAttribute('aria-invalid');
       input.removeAttribute('aria-describedby');
     }
-    for (const id of ['error', 'frequency', 'compare', 'apply', 'warning']) el(id).hidden = true;
+    for (const id of ['error', 'frequency', 'compare', 'apply', 'warning', 'comparison', 'bars', 'lead', 'auto']) el(id).hidden = true;
     el('answer').hidden = false;
     el('notice').textContent = '';
     el('copyfield').hidden = true;
@@ -406,6 +520,7 @@ export function initInduction(host: HTMLElement) {
     penetration = undefined;
     txt = '';
     showCard(host);
+    el('answer').classList.toggle('uf-depth', mode === 'depth');
     if (mode === 'depth') {
       const d = depth(z);
       if ('error' in d) return error(d, df);
@@ -414,25 +529,27 @@ export function initInduction(host: HTMLElement) {
       el('slide').hidden = d.inverse || d.freq < 1 || d.freq > 1000;
       board(
         d.inverse ? 'Частота' : 'Глубина проникновения тока',
-        d.inverse ? fmt(d.freq, 5) : fmtD(d.delta),
+        d.inverse ? frequencyText(d.freq) : fmtD(d.delta),
         d.inverse ? 'кГц' : 'мм',
-        d.inverse ? 'Глубина ' + unit(d.delta, 'мм', 4) : 'Частота ' + unit(d.freq, 'кГц', 4),
+        d.inverse ? 'Глубина ' + mmText(d.delta) : 'Частота ' + freqUnit(d.freq),
         plot(d),
       );
       metrics([
         ['Удельное сопротивление', unit(d.rho, 'мкОм·м', 6)],
         ['Магнитная проницаемость', fmt(d.mu, 5)],
         ['Серии по частоте', d.matches.join(', ') || 'Нет совпадений'],
-        ['При удвоении частоты', unit(d.delta / Math.sqrt(2), 'мм', 4)],
+        ['Глубина проникновения тока при ' + freqUnit(2 * d.freq), mmText(d.delta / Math.SQRT2)],
       ]);
       el('apply').hidden = !d.matches.length;
-      el('apply').textContent = 'Учесть ' + unit(d.freq, 'кГц', 5) + ' при подборе →';
+      el('apply').textContent = 'Учесть ' + freqUnit(d.freq) + ' при подборе →';
       el('warning').hidden = false;
-      el('warning').textContent = 'Глубина проникновения тока не определяет глубину закалки.';
+      el('warning').textContent = depthNote(d);
+      el('warning').classList.toggle('uf-caution', !d.matches.length);
+      depthPanel(d);
       txt =
         prop[d.state].name +
         '. ' +
-        unit(d.freq, 'кГц', 5) +
+        freqUnit(d.freq) +
         ', глубина проникновения тока ' +
         unit(d.delta, 'мм', 5) +
         '. Сопротивление ' +
@@ -463,24 +580,35 @@ export function initInduction(host: HTMLElement) {
         name: name(m),
         url: m.url,
         image: m.img,
-        group: reverse
-          ? 'Выбранная модель'
+        group: m.flaws.length
+          ? 'Проверка модели · есть ограничения'
           : !m.robust
-            ? 'При подтверждении передачи'
-            : m === r.choices[0]
-              ? 'Рекомендуемая установка'
-              : 'Выбранная модель',
+            ? 'Требуется подтверждение передачи'
+            : t.freq
+              ? 'Подходит по заданной частоте и мощности'
+              : reverse
+                ? 'Выбранная модель'
+                : !m.point.f
+                  ? 'Подбор по мощности'
+                  : m === r.choices[0]
+                    ? 'Рекомендуемая установка'
+                    : 'Выбранная модель',
         specs: [unit(m.p, 'кВт'), band(m), unit(m.v, 'В')].join(' · '),
       });
     const rows = [
       ['Мощность в металле', unit(r.pMetal, 'кВт', 2)],
-      ['Выпуск в час', unit(r.rate, 'шт.', 2)],
+      ['Энергия в металле', unit(r.q / 3600, 'кВт·ч', 5)],
+      ['Передача в металл', range(t.low, t.high, 2) + ' %'],
+      ['Плановый выпуск в час', unit(r.rate, 'шт.', 2)],
       ['План за ' + unit(t.shift, 'ч'), unit(r.plan, 'шт.', 0)],
-      ['Время цикла', unit(r.full, 'с')],
+      ['Заданный цикл', unit(r.full, 'с')],
     ];
     if (m && !m.flaws.length) {
       rows.push(
-        [m.point.kind === 'manual' ? 'Заданная частота' : m.point.f ? 'Частота для пробы' : 'Диапазон частоты', frequency(m)],
+        [
+          m.point.kind === 'manual' ? 'Заданная частота' : m.point.f ? 'Частота для пробы' : 'Диапазон частоты',
+          t.freq ? freqUnit(t.freq) : frequency(m),
+        ],
         ['При полной мощности за смену', production(m)],
       );
       if (reverse) rows.push(['Масса за ' + unit(t.time, 'с'), range(m.cap[0], m.cap[1], 3) + ' кг']);
@@ -492,33 +620,50 @@ export function initInduction(host: HTMLElement) {
         ['За смену', range(r.cost[0] * r.plan, r.cost[1] * r.plan, 2) + ' ₽'],
       );
     metrics(rows);
-    const warning =
-      m?.flaws[0] ||
-      (!m ? r.blocks[0] : '') ||
-      (m && !m.robust ? threshold(m) + '. Нужен пробный нагрев.' : '') ||
-      (m && !m.good && m.feasible ? '* Выпуск в пределах таймера 1–99 с.' : '') ||
-      (t.tariff !== null && !r.energy ? 'Для расчёта стоимости укажите КПД или показания счётчика.' : '') ||
-      (r.warnings.find((w) => w.startsWith('Замер') || w.startsWith('За заданное')) ?? '');
+    const guide = guideFor(r, m);
+    const timer = timerNote(m);
+    const warnings = [
+      ...(m ? m.flaws : r.blocks),
+      t.freq ? guide.warning : '',
+      reverse && m && !m.possible ? 'Плановый выпуск рассчитан по заданному циклу. Эта установка не укладывается в него.' : '',
+      m && !m.flaws.length && !m.robust ? threshold(m) + '. Нужен пробный нагрев.' : '',
+      timer,
+      t.tariff !== null && !r.energy ? 'Для расчёта стоимости укажите КПД или показания счётчика.' : '',
+      ...r.warnings.filter((w) => /^(Замер|За заданное|В расчёте использована|Для этого материала)/.test(w)),
+    ];
+    const warning = [...new Set(warnings.filter(Boolean))].join(' ');
     el('warning').hidden = !warning;
     el('warning').textContent = warning;
-    frequencyPanel(r, m);
+    el('warning').classList.toggle('uf-caution', !m || !!m.flaws.length || !!timer || (!!t.freq && guide.outside));
+    frequencyPanel(guide, m);
     compare(r);
-    txt = request(r, m);
+    txt = request(r, m, guide);
   }
   function got(id: string) {
-    el(id).scrollIntoView({ block: 'center' });
+    el(id).scrollIntoView({ block: 'start' });
   }
   function readMode(id: Mode) {
-    const param = new URLSearchParams(),
-      state = id === 'depth' ? z : s;
-    param.set('view', id);
-    for (const [k, v] of Object.entries(state)) {
-      if (['avg', 'seconds'].includes(k)) continue;
-      if (typeof v === 'boolean') param.set(k, v ? '1' : '0');
-      else if (Number.isFinite(number(v))) param.set(k, String(number(v)));
-      else if (['task', 'mat', 'shape', 'grid', 'cool', 'state', 'method', 'machine'].includes(k)) param.set(k, String(v));
+    const param = new URLSearchParams({ view: id });
+    function write(state: HeatingInput | DepthInput, prefix = '') {
+      for (const [key, value] of Object.entries(state)) {
+        if (['avg', 'seconds', 'pair'].includes(key) || value === '') continue;
+        if (typeof value === 'boolean') param.set(prefix + key, value ? '1' : '0');
+        else if (Number.isFinite(number(value))) param.set(prefix + key, String(number(value)));
+        else if (['task', 'mat', 'shape', 'grid', 'cool', 'state', 'method', 'machine'].includes(key)) param.set(prefix + key, String(value));
+      }
     }
-    if (id === 'power' && current) param.set('model', current.key);
+    if (id === 'depth') {
+      write(z);
+      if (penetration) {
+        param.set('freq', String(penetration.freq));
+        param.set('delta', String(penetration.delta));
+      }
+      write(s, 'job_');
+    } else {
+      write(s);
+      if (id === 'power' && current) param.set('model', current.key);
+    }
+    if (el('frequency').open && !el('frequency').hidden) param.set('part', 'frequency');
     const link = new URL(location.href);
     link.search = '';
     link.hash = 'uh?' + param.toString();
@@ -540,32 +685,52 @@ export function initInduction(host: HTMLElement) {
       cool: ['any', 'встроенное', 'внешнее'],
       state: Object.keys(prop),
     };
-    function read<T extends HeatingInput | DepthInput>(v: T): T {
+    function read<T extends HeatingInput | DepthInput>(v: T, prefix = ''): T {
       for (const key of Object.keys(v)) {
-        const u = q.get(key);
+        const u = q.get(prefix + key);
         if (u == null) continue;
         if (Object.hasOwn(valid, key)) {
           if (valid[key].includes(u)) Reflect.set(v, key, u);
         } else if (typeof Reflect.get(v, key) === 'boolean') Reflect.set(v, key, u === '1');
-        else if (Number.isFinite(number(u)) && number(u) < 1e9) Reflect.set(v, key, number(u));
+        else {
+          // Научная запись возможна у сохранённого результата обратного расчёта.
+          const value = /^\d(?:\.\d{1,17})?e-\d{1,2}$/i.test(u) ? Number(u) : number(u);
+          if (Number.isFinite(value) && value < 1e9) Reflect.set(v, key, value);
+        }
       }
       return v;
     }
+    choice = null;
+    el('frequency').open = false;
     if (id === 'depth') {
       z = read(defDepth());
       unedited = false;
+      const job = q.get('job_task');
+      if (job && Object.hasOwn(tasks, job)) {
+        s = read(init(job), 'job_');
+        if (!allowed(s.task).includes(s.shape)) s.shape = init(s.task).shape;
+      }
+      if (z.state !== 'custom') {
+        z.rho = prop[z.state].rho;
+        z.mu = prop[z.state].mu;
+      }
+      const freq = number(z.freq),
+        delta = number(z.delta),
+        rho = number(z.rho),
+        mu = number(z.mu);
+      if (q.has('freq') && q.has('delta') && validDepthPair(freq, delta, rho, mu)) z.pair = { freq, delta, rho, mu };
     } else {
       s = read(init(Object.hasOwn(tasks, task) ? task : 'forge'));
       if (!allowed(s.task).includes(s.shape)) s.shape = init(s.task).shape;
-      unedited = q.size <= 2;
+      unedited = [...q.keys()].every((k) => ['view', 'task', 'part'].includes(k));
       choice = q.get('model');
     }
     choose(id);
-    if (id !== 'depth' && q.get('part') === 'frequency' && !el('frequency').hidden)
+    if (q.get('part') === 'frequency' && !el('frequency').hidden)
       requestAnimationFrame(() => {
         if (location.hash.startsWith('#uh?') && !el('frequency').hidden) {
-          (el('frequency') as HTMLDetailsElement).open = true;
-          got('frequency');
+          el('frequency').open = true;
+          got('lead');
         }
       });
   }
@@ -678,26 +843,37 @@ export function initInduction(host: HTMLElement) {
     unedited = false;
     if (k === 'inverse') {
       if (penetration) {
-        z.delta = Number(penetration.delta.toFixed(8));
-        z.freq = Number(penetration.freq.toFixed(8));
+        if (!canInvertDepth(penetration)) {
+          el('inverse').value = z.inverse ? '1' : '0';
+          el('warning').hidden = false;
+          el('warning').textContent = 'Полученное значение вне пределов обратного ввода. Измените исходные данные или верните пример.';
+          return;
+        }
+        const { freq, delta, rho, mu } = penetration;
+        z.pair = { freq, delta, rho, mu };
+        z.delta = delta;
+        z.freq = freq;
       }
       z.inverse = a.value === '1';
       syncD();
-    } else if (a === el('slide')) {
-      z.freq = Number((10 ** (Number(a.value) / 100)).toFixed(3));
-      field('freq', df).value = String(z.freq).replace('.', ',');
-    } else if (k === 'state') {
-      z.state = a.value;
-      if (z.state !== 'custom') {
-        z.rho = prop[z.state].rho;
-        z.mu = prop[z.state].mu;
-      }
-      syncD();
-    } else if (k) {
-      if (k === 'delta' || k === 'freq' || k === 'rho' || k === 'mu') z[k] = a.value;
-      if (['rho', 'mu'].includes(k)) {
-        z.state = 'custom';
-        el('state').value = 'custom';
+    } else {
+      delete z.pair;
+      if (a === el('slide')) {
+        z.freq = Number((10 ** (Number(a.value) / 100)).toFixed(3));
+        field('freq', df).value = fieldText(z.freq, 'freq');
+      } else if (k === 'state') {
+        z.state = a.value;
+        if (z.state !== 'custom') {
+          z.rho = prop[z.state].rho;
+          z.mu = prop[z.state].mu;
+        }
+        syncD();
+      } else if (k === 'delta' || k === 'freq' || k === 'rho' || k === 'mu') {
+        z[k] = a.value;
+        if (k === 'rho' || k === 'mu') {
+          z.state = 'custom';
+          el('state').value = 'custom';
+        }
       }
     }
     update();
@@ -729,7 +905,9 @@ export function initInduction(host: HTMLElement) {
   });
   function ask(model?: Candidate) {
     el('letter').value =
-      (model ? 'Прошу проверить и рассчитать стоимость ' + name(model) + ' с индуктором.' : 'Прошу проверить расчёт и подобрать оборудование.') +
+      (model && !model.flaws.length
+        ? 'Прошу проверить и рассчитать стоимость ' + name(model) + ' с индуктором.'
+        : 'Прошу проверить расчёт и подобрать оборудование.') +
       '\n\n' +
       (model && result ? request(result, model) : txt);
     $('[data-action="transfer"]', host)!.hidden = !lead;
@@ -798,7 +976,12 @@ export function initInduction(host: HTMLElement) {
       }
     } else if (b.hasAttribute('data-calc-save')) saveCalculation('induction', txt);
     else if (b.hasAttribute('data-calc-print')) window.print();
-    else if (a === 'return-point' && current?.point.f) {
+    else if (a === 'auto-frequency') {
+      const input = field('freq');
+      input.value = '';
+      changePower({ target: input });
+      got('answer');
+    } else if (a === 'return-point' && current?.point.f) {
       el('fslide').value = String(current.point.f);
       slide();
     } else if (b.dataset.model) {
@@ -806,10 +989,11 @@ export function initInduction(host: HTMLElement) {
       choice = b.dataset.model;
       choose('power');
       got('answer');
-    } else if (b === el('apply') && penetration) {
+    } else if (b === el('apply') && penetration?.matches.length) {
       touch();
       invalidate();
-      s.freq = Number(penetration.freq.toFixed(7));
+      s.freq = penetration.freq;
+      el('trialstatus').textContent = '';
       s.meter = '';
       if (s.calibrated) {
         s.low = s.prevLow;
