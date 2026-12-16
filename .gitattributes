@@ -1,0 +1,2 @@
+# Поставляемые справочники и сборка Three.js сверяются по SHA-256 с пакетом.
+platform/apps/web/public/kalkulyatory/metalla/*.js -text -diff linguist-vendored=true

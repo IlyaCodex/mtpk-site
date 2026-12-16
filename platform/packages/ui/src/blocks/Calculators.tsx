@@ -15,6 +15,7 @@ import type { RenderContext } from '../context.ts';
 import { extra, Inline } from '../primitives/Html.tsx';
 import { CalculatorBoard, CalculatorCard, CalculatorActions } from './CalculatorResult.tsx';
 import { CalculatorSketch } from './CalculatorSketch.tsx';
+import { Metal } from './Metal.tsx';
 import { Induction } from './Induction.tsx';
 
 type Equipment = NonNullable<CalculatorsBlock['equipment']>[CalcId];
@@ -45,7 +46,12 @@ function Field({ id, field, currency, values }: { id: CalcId; field: CalcField; 
   const inputId = `calc-${id}-${field.key}`;
   const off = field.when && values[field.when.select] !== field.when.is;
   return (
-    <div className="calc__field" data-field={field.key} data-when={field.when ? `${field.when.select}:${field.when.is}` : undefined} hidden={off || undefined}>
+    <div
+      className="calc__field"
+      data-field={field.key}
+      data-when={field.when ? `${field.when.select}:${field.when.is}` : undefined}
+      hidden={off || undefined}
+    >
       <label className="calc__label" htmlFor={inputId}>
         {field.label}
       </label>
@@ -91,7 +97,14 @@ function Panel({ def, block, ctx, active }: { def: CalcDef; block: CalculatorsBl
   const equipment = block.equipment?.[id] ?? [];
   const peak = Math.max(...def.chart.bars.map((b) => results?.[b.key] ?? 0), 0);
   return (
-    <div className="calc__panel" id={`calc-${def.hash}`} role="tabpanel" aria-labelledby={`calc-tab-${def.hash}`} data-calc={id} hidden={!active || undefined}>
+    <div
+      className="calc__panel"
+      id={`calc-${def.hash}`}
+      role="tabpanel"
+      aria-labelledby={`calc-tab-${def.hash}`}
+      data-calc={id}
+      hidden={!active || undefined}
+    >
       <form className="calc__form" noValidate>
         <div className="calc__form-head">
           <h2 className="calc__h2">Исходные данные</h2>
@@ -233,48 +246,79 @@ function Panel({ def, block, ctx, active }: { def: CalcDef; block: CalculatorsBl
  * #plavka / #drob / #hts / #induction, сохранение и печать — client/calculators.ts. Подписи и формулы — content-kit/calculators.ts.
  */
 export function Calculators({ block, ctx }: { block: CalculatorsBlock; ctx: RenderContext }) {
-  const tabs: CalculatorsBlock['tabs'] = block.tabs.length ? [...new Set(block.tabs)] : ['melt', 'shot', 'hts', 'induction'];
+  const tabs: CalculatorsBlock['tabs'] = block.tabs.length ? [...new Set(block.tabs)] : ['metal', 'melt', 'shot', 'hts', 'induction'];
+  const standalone = tabs.length === 1 && tabs[0] === 'metal';
   const props = extra(block.attrs, 'section');
   return (
-    <section id={block.attrs?.id ?? 'kalkulyatory'} data-calculators="" data-currency={block.currency} {...props} className={['calc', props.className].filter(Boolean).join(' ')}>
+    <section
+      id={block.attrs?.id ?? 'kalkulyatory'}
+      data-calculators=""
+      data-currency={block.currency}
+      {...props}
+      className={['calc', props.className].filter(Boolean).join(' ')}
+    >
       <div className="calc__inner">
         <nav className="breadcrumb" aria-label="Хлебные крошки">
-          <a href="/">Главная</a> <span className="breadcrumb__sep">/</span> <Inline as="span" className="breadcrumb__current" html={block.head.title.replace(/<[^>]+>/g, '')} />
+          <a href="/">Главная</a> <span className="breadcrumb__sep">/</span>{' '}
+          {standalone && (
+            <>
+              <a href="/kalkulyatory/">Калькуляторы</a>
+              <span className="breadcrumb__sep">/</span>
+            </>
+          )}
+          <Inline as="span" className="breadcrumb__current" html={block.head.title.replace(/<[^>]+>/g, '')} />
         </nav>
         <div className="calc__head">
           {block.head.eyebrow && <Inline as="span" className="calc__eyebrow" html={block.head.eyebrow} />}
           <Inline as="h1" className="calc__title" html={block.head.title} />
           {block.head.lead && <Inline as="p" className="calc__lead" html={block.head.lead} />}
         </div>
-        <div className="calc__tabs" role="tablist" aria-label="Калькуляторы">
-          {tabs.map((id, i) => {
-            const def = id === 'induction' ? { hash: 'induction', tab: 'Индукционный нагрев' } : CALCULATORS[id];
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                className={`calc__tab${i === 0 ? ' is-active' : ''}`}
-                id={`calc-tab-${def.hash}`}
-                aria-controls={`calc-${def.hash}`}
-                aria-selected={i === 0}
-                tabIndex={i === 0 ? 0 : -1}
-                data-tab={def.hash}
-              >
-                {def.tab}
-              </button>
-            );
-          })}
-        </div>
+        {!standalone && (
+          <div className="calc__tabs" role="tablist" aria-label="Калькуляторы">
+            {tabs.map((id, i) => {
+              const def =
+                id === 'metal'
+                  ? { hash: 'metalla', tab: 'Калькулятор металла' }
+                  : id === 'induction'
+                    ? { hash: 'induction', tab: 'Индукционный нагрев' }
+                    : CALCULATORS[id];
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  className={`calc__tab${i === 0 ? ' is-active' : ''}`}
+                  id={`calc-tab-${def.hash}`}
+                  aria-controls={`calc-${def.hash}`}
+                  aria-selected={i === 0}
+                  tabIndex={i === 0 ? 0 : -1}
+                  data-tab={def.hash}
+                >
+                  {def.tab}
+                </button>
+              );
+            })}
+          </div>
+        )}
         {tabs.map((id, i) =>
-          id === 'induction' ? <Induction key={id} active={i === 0} /> : <Panel key={id} def={CALCULATORS[id]} block={block} ctx={ctx} active={i === 0} />,
+          id === 'metal' ? (
+            <Metal key={id} active={i === 0} standalone={standalone} />
+          ) : id === 'induction' ? (
+            <Induction key={id} active={i === 0} />
+          ) : (
+            <Panel key={id} def={CALCULATORS[id]} block={block} ctx={ctx} active={i === 0} />
+          ),
         )}
       </div>
-      <script
-        type="application/json"
-        className="calc__data"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify({ equipment: block.equipment ?? {}, examples: block.examples }).replace(/</g, '\\u003c') }}
-      />
+      {!standalone && (
+        <script
+          type="application/json"
+          className="calc__data"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({ equipment: block.equipment ?? {}, examples: block.examples }).replace(/</g, '\\u003c'),
+          }}
+        />
+      )}
     </section>
   );
 }

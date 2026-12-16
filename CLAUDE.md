@@ -157,7 +157,8 @@
   «Снег на всём сайте»: выключатель и период каждый год, `snowWindow`) — холст `components/SiteSnow.tsx` на каждой странице,
   в 404 и статьях Практикума, рисует `client/snow.ts` (грузит общий модуль, только в окне по часам браузера); смена
   настройки перегенерирует все страницы.
-- Калькуляторы расчёта (`/kalkulyatory/`, вкладки `#plavka`, `#drob`, `#hts`, `#induction`) — блок `calculators`.
+- Калькуляторы расчёта (`/kalkulyatory/`, вкладки `#metalla`, `#plavka`, `#drob`, `#hts`, `#induction`) — блок `calculators`.
+  Металл — `content-kit/metal.ts`, `client/metal.ts`, `Metal.tsx`. Отдельная страница и 10 справочных страниц в ветке `/kalkulyatory/metalla/`.
   Индукционный нагрев — `content-kit/induction.ts` и `client/induction.ts` (см. docs/page-types/T18-calculators.md). Остальные поля и формулы —
   `content-kit/calculators.ts` (по пакету подрядчика `Desktop/Калькуляторы`), модели с паспортными значениями — из
   каталога, `content-kit/calculator-equipment.ts` (печи и дробемёты — индекс сравнения, смесители ХТС — таблицы моделей

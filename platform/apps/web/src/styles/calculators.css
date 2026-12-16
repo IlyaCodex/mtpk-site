@@ -154,7 +154,7 @@
 
 /* печать: только открытая вкладка — исходные данные и расчёт */
 @media print {
-  body * { visibility: hidden; }
+  body:where(:has(.calc__panel[data-calc]:not([hidden]), #calc-induction:not([hidden]))) * { visibility: hidden; }
   .calc__panel:not([hidden]),
   .calc__panel:not([hidden]) * { visibility: visible; }
   .calc__panel:not([hidden]) { position: absolute; top: 0; left: 0; width: 100%; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -277,6 +277,7 @@
   .calc__form-head .calc__h2 { font-size: 17px; }
   .calc__form-head .calc__link { font-size: 13px; }
   .calc__tabs:has(#calc-tab-induction) { display: grid; grid-template-columns: 1fr 1fr; }
+  .calc__tabs:has(> :nth-child(5):last-child) #calc-tab-metalla { grid-column: 1 / -1; }
   .calc__tabs:has(#calc-tab-induction) .calc__tab { white-space: normal; font-size: 13px; height: auto; line-height: 1.2; min-height: 44px; padding: 5px; }
   .calc__board { grid-template-columns: 1fr; text-align: center; gap: 6px; padding: 14px; }
   .calc__sketch svg { max-height: 140px; }

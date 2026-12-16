@@ -1,0 +1,489 @@
+/* Калькулятор металла и страницы справочника, редакция 6. Общая шапка и подвал сайта. */
+@font-face{font-family:InterUI;src:url('/kalkulyatory/metalla/fonts/inter-cyrillic.woff2') format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0400-052F,U+2116}
+
+@font-face{font-family:InterUI;src:url('/kalkulyatory/metalla/fonts/inter-latin.woff2') format('woff2');font-weight:100 900;font-display:swap}
+.metal { --ink:#122f3d; --blue:#1f5e78; --green:#2f702a; --muted:#49646f; --line:#d5e1e6; --paper:#f0f5f8; --white:#fff; font-family:InterUI,Arial,sans-serif; color:var(--ink); background:#fff; font-synthesis:none; font-variant-numeric:tabular-nums }
+.metal * { box-sizing:border-box }
+.metal { margin:0; line-height:1.5 }
+.metal a { color:var(--blue); text-underline-offset:3px }
+.metal button, .metal input, .metal select { font:inherit; color:inherit }
+.metal button, .metal a, .metal input, .metal select, .metal summary { touch-action:manipulation }
+.metal button { cursor:pointer }
+.metal button:disabled { opacity:.45; cursor:default }
+.metal button, .metal input, .metal select { border:1px solid #b8ced7; border-radius:7px; background:#fff }
+.metal button { padding:10px 15px; min-height:42px; font-weight:550 }
+.metal button:hover { border-color:var(--blue); background:#f0f6f8 }
+.metal button.primary { background:#2f702a; border-color:var(--green); color:white }
+.metal button.primary:hover { background:#23561f }
+.metal a:focus-visible, .metal button:focus-visible, .metal input:focus-visible, .metal select:focus-visible, .metal summary:focus-visible { outline:3px solid #1383ad; outline-offset:3px }
+.metal [hidden] { display:none!important }
+.metal h1, .metal h2, .metal h3, .metal p { margin:0 }
+.metal h1 { font-size:clamp(28px,3.1vw,42px); line-height:1.16; font-weight:740; letter-spacing:-.035em }
+.metal h2 { font-size:23px; line-height:1.3; letter-spacing:-.025em }
+.metal h3 { font-size:18px; line-height:1.35 }
+.metal p+p { margin-top:10px }
+.metal .crumbs { font-size:12px; margin-bottom:14px; color:var(--muted) }
+.metal .navtabs { display:flex; gap:30px; border-bottom:1px solid var(--line); margin-bottom:22px }
+.metal .navtabs button { border:0; border-radius:0; border-bottom:3px solid transparent; margin-bottom:-1px; padding:11px 0 13px; color:var(--muted); background:none; white-space:nowrap }
+.metal .navtabs [aria-selected=true] { color:var(--green); border-bottom-color:var(--green) }
+.metal .searchbox { position:relative; margin-bottom:20px }
+.metal .searchrow { display:flex; gap:12px; align-items:end }
+.metal .searchrow label { flex:1 }
+.metal .searchrow input { width:100%; padding:13px 15px; font-size:17px; height:49px }
+.metal .searchrow>button { height:49px; min-width:90px }
+.metal .label { display:block; font-size:13px; font-weight:570; margin-bottom:6px }
+.metal .help { font-size:12px; line-height:1.5; color:var(--muted); margin-top:7px }
+.metal .chips { display:flex; gap:7px; flex-wrap:wrap; margin-top:10px }
+.metal .chips button { font-size:12px; min-height:31px; padding:4px 10px; border-color:var(--line); color:var(--muted); border-radius:5px }
+.metal .chips button[aria-pressed=true] { background:#e9f3e7; border-color:var(--green); color:var(--green) }
+.metal .searchresults { margin-top:14px; border:1px solid var(--line); border-radius:8px; padding:14px; background:#f8fbfc }
+.metal .resulthead { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; font-size:13px }
+.metal .resulthead button { min-height:30px; padding:3px 9px; font-size:12px }
+.metal .resultlist { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; max-height:375px; overflow:auto }
+.metal .resultlist button { width:100%; text-align:left; border-color:var(--line); display:flex; flex-direction:column; min-height:66px; padding:9px 12px }
+.metal .resultlist button span { font-size:11px; font-weight:400; color:var(--muted); margin-top:3px }
+.metal .resultlist button[aria-pressed=true] { border-color:var(--green); background:#eff6ed }
+.metal .more { display:block; margin:10px auto 0; font-size:13px }
+.metal .calculator { display:grid; grid-template-columns:1fr 1.06fr; border:1px solid var(--line); border-radius:12px; overflow:hidden }
+.metal .editor { padding:25px; min-width:0 }
+.metal .answer { border-left:1px solid var(--line); min-width:0 }
+.metal .editor h2 { font-size:19px }
+.metal .row { display:grid; grid-template-columns:1fr 1fr; gap:13px; margin-top:16px }
+.metal .row>label, .metal .fields label { min-width:0 }
+.metal .row.single { grid-template-columns:1fr }
+.metal .row.three { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.metal .fieldlabel { font-size:12px; font-weight:550; display:block; margin-bottom:6px }
+.metal .row select { width:100%; height:44px; padding:7px 9px; font-size:14px }
+.metal .num { display:flex; border:1px solid #b8ced7; border-radius:7px; align-items:center; min-width:0; height:44px }
+.metal .num:focus-within { outline:2px solid #1383ad }
+.metal .num input { width:100%; border:0; min-width:0; background:none; outline:0; padding:9px 11px; height:100% }
+.metal .num span { padding-right:10px; font-size:12px; color:var(--muted); white-space:nowrap }
+.metal .num input[readonly] { background:#edf5f7; color:var(--blue); font-weight:650 }
+.metal .num.invalid { border-color:#b8351f; background:#fff4f0 }
+.metal .fields { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:17px }
+.metal .selected { border-bottom:1px solid var(--line); padding-bottom:16px; margin-bottom:18px; display:flex; align-items:baseline; gap:13px; flex-wrap:wrap }
+.metal .selected strong { font-size:23px; letter-spacing:-.03em }
+.metal .selected span { font-size:12px; color:var(--muted) }
+.metal .density { margin-top:19px; padding-top:15px; border-top:1px solid var(--line) }
+.metal .density .row { margin-top:10px }
+.metal .density button { padding:3px 7px; min-height:27px; font-size:11px }
+.metal .estimate { color:#8a4e1b }
+.metal .error { padding:12px; border-radius:6px; background:#fff0eb; color:#9b2b17; margin-top:16px; font-size:13px }
+.metal .shape-note { margin-top:12px; font-size:12px; color:var(--muted) }
+.metal .board { background:#143848; color:#fff; min-height:230px; padding:10px 20px 19px; position:relative }
+.metal .board svg { display:block; width:100%; height:218px }
+.metal .board-caption { font-size:11px; color:#bdd3dc; text-align:center }
+.metal .result { padding:23px 26px }
+.metal .main-result { font-size:37px; line-height:1.18; letter-spacing:-.04em; font-weight:730; overflow-wrap:anywhere; margin:5px 0 6px }
+.metal .result-label { font-size:13px; color:var(--muted) }
+.metal .sub-result { font-size:13px; color:var(--muted) }
+.metal .metrics { display:grid; grid-template-columns:1fr 1fr; gap:16px 20px; border-top:1px solid var(--line); margin:18px 0; padding-top:18px }
+.metal .metrics dt { font-size:12px; color:var(--muted) }
+.metal .metrics dd { margin:3px 0 0; font-size:18px; font-weight:620; overflow-wrap:anywhere }
+.metal .tools { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px }
+.metal .tools button { font-size:12px; padding:7px 10px; min-height:35px }
+.metal .tools button.primary { flex:1 }
+.metal .method { font-size:12px; margin-top:12px; color:var(--muted) }
+.metal .materialcard { margin-top:25px; border-top:2px solid var(--line); padding-top:22px }
+.metal .materialhead { display:flex; align-items:flex-start; gap:20px; justify-content:space-between }
+.metal .materialhead h2 { font-size:27px }
+.metal .materialhead p { font-size:13px; color:var(--muted); margin-top:3px }
+.metal .materialhead button { font-size:12px; max-width:160px }
+.metal .materialgrid { display:grid; grid-template-columns:1fr 1fr; gap:30px; margin-top:22px }
+.metal .tiles { display:flex; flex-wrap:wrap; gap:9px; margin:14px 0 }
+.metal .element { border:1px solid #b4cbd6; border-radius:6px; min-width:78px; padding:9px 12px; background:#f1f7f9 }
+.metal .element strong { font-size:24px; color:var(--blue); display:block; line-height:1.1 }
+.metal .element small { font-size:10px; display:block; color:var(--muted); margin-top:3px }
+.metal .element span { font-size:11px; display:block; margin-top:5px; max-width:130px }
+.metal .sectiontitle { font-size:14px; font-weight:650; margin-top:14px }
+.metal .materialgrid p { font-size:13px; line-height:1.65; margin-top:8px }
+.metal .materialgrid ul { font-size:13px; padding-left:20px }
+.metal .materialgrid a { overflow-wrap:anywhere }
+.metal .tablewrap { overflow:auto; max-width:100%; margin-top:12px }
+.metal table { width:100%; border-collapse:collapse; font-size:13px; text-align:left }
+.metal th, .metal td { padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top }
+.metal th { font-weight:620; background:#f0f5f8 }
+.metal td small { font-size:11px; color:var(--muted) }
+.metal summary { cursor:pointer; font-size:13px; font-weight:600; padding:12px 0 }
+.metal details { border-bottom:1px solid var(--line) }
+.metal .analog { border-left:3px solid #6a9db1; padding:3px 0 3px 13px; margin-top:14px }
+.metal .analog strong { font-size:13px; display:block }
+.metal .analog .status { font-size:11px; color:#8a4e1b; margin-top:4px }
+.metal .catalog-hint { font-size:13px; color:var(--muted); margin:12px 0 }
+.metal .listing { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:15px }
+.metal .listing button { text-align:left; display:flex; flex-direction:column; min-height:92px; border-color:var(--line) }
+.metal .listing button strong { font-size:19px }
+.metal .listing button span { font-size:11px; font-weight:400; color:var(--muted); margin-top:6px }
+.metal .librarygrid { display:grid; grid-template-columns:1.12fr .88fr; gap:25px }
+.metal .librarygrid .listing { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.metal .librarygrid .materialcard { margin-top:0; padding-top:0; border-top:0 }
+.metal .stickycard { border:1px solid var(--line); border-radius:10px; padding:20px; align-self:start }
+.metal .basket { margin-top:35px }
+.metal .baskethead { display:flex; align-items:center; justify-content:space-between; gap:15px }
+.metal .baskethead h2 { font-size:21px }
+.metal .baskethead .tools { margin:0 }
+.metal .basket td { min-width:90px }
+.metal .basket td:first-child { min-width:190px }
+.metal .basket .remove { border:0; color:#9b2b17; min-height:24px; font-size:12px; padding:2px 6px }
+.metal .total { font-weight:650; margin-top:12px; text-align:right }
+.metal .compare-empty { padding:28px; background:#f1f6f8; border-radius:9px; margin-top:15px }
+.metal .comparetable { min-width:650px }
+.metal .comparetable td { min-width:150px }
+.metal .reference { padding:30px 0; margin-top:35px; border-top:1px solid var(--line); max-width:850px }
+.metal .reference h2 { font-size:24px }
+.metal .reference p, .metal .reference li { font-size:14px; color:var(--muted); line-height:1.7 }
+.metal .reference p { margin-top:12px }
+.metal .reference details { margin-top:10px }
+.metal .reference summary { color:var(--ink); font-size:15px }
+.metal .reference code { font:inherit; white-space:normal }
+.metal #notice { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#143848; color:#fff; padding:12px 20px; border-radius:8px; z-index:20; max-width:calc(100vw - 25px); font-size:13px; box-shadow:0 3px 20px #14384830 }
+.metal #printarea { display:none }
+.metal #linkdialog { max-width:600px; width:calc(100% - 30px); border:1px solid var(--line); border-radius:10px; padding:25px }
+.metal #linkdialog input { display:block; width:100%; margin:15px 0; padding:10px }
+.metal #linkdialog::backdrop { background:#122f3d70 }
+.metal .statusline { font-size:12px; color:var(--muted); margin-top:10px }
+
+@media (min-width:950px) {
+.metal .answer { align-self:stretch }
+.metal .result { position:relative }
+.metal .materialgrid .tablewrap { max-height:520px; overflow:auto }
+}
+@media (max-width:900px) {
+.metal .calculator { grid-template-columns:1fr 1fr }
+.metal .editor { padding:19px }
+.metal .result { padding:20px }
+.metal .librarygrid { grid-template-columns:1fr }
+.metal .materialgrid { gap:20px }
+.metal .resultlist { grid-template-columns:1fr 1fr }
+}
+@media (max-width:650px) {
+.metal .navtabs { gap:22px; overflow:auto }
+.metal .navtabs button { font-size:14px }
+.metal .searchrow input { font-size:15px }
+.metal .searchrow>button { min-width:66px; padding:8px }
+.metal .calculator { grid-template-columns:1fr }
+.metal .answer { border-left:0; border-top:1px solid var(--line) }
+.metal .board { min-height:210px }
+.metal .board svg { height:200px }
+.metal .editor, .metal .result { padding:20px }
+.metal .materialgrid { grid-template-columns:1fr; gap:15px }
+.metal .materialhead { gap:9px }
+.metal .materialhead h2 { font-size:25px }
+.metal .listing { grid-template-columns:1fr 1fr }
+.metal .materialhead button { max-width:125px; padding:7px 9px }
+.metal .baskethead { align-items:flex-start; flex-direction:column }
+.metal .reference { margin-top:25px; padding-top:25px }
+.metal .main-result { font-size:35px }
+.metal .resultlist { grid-template-columns:1fr 1fr; max-height:320px }
+.metal .chips { gap:5px }
+.metal .chips button { font-size:11px }
+.metal .row.three { grid-template-columns:1fr 1fr }
+}
+@media (max-width:360px) {
+.metal .editor, .metal .result { padding:16px }
+.metal .resultlist, .metal .listing, .metal .librarygrid .listing { grid-template-columns:1fr }
+.metal .navtabs { gap:17px }
+.metal .navtabs button { font-size:13px }
+.metal .materialhead { flex-direction:column }
+.metal .searchrow { gap:7px }
+}
+@media (max-width:650px) {
+.metal .navtabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; overflow:visible }
+.metal .navtabs button { white-space:normal; line-height:1.4; font-size:13px; min-width:0; padding:10px 3px }
+.metal .editor>.row:has(select) { grid-template-columns:1fr }
+}
+.metal .fields, .metal .row { align-items:end }
+
+@media (prefers-reduced-motion:reduce) {
+.metal * { scroll-behavior:auto!important }
+}
+@media  print {
+.metal { color:black }
+.metal .navtabs, .metal .searchbox, .metal #notice { display:none!important }
+.metal #printarea { display:block!important }
+.metal #printarea h2 { font-size:25px; margin-bottom:15px }
+.metal #printarea table { font-size:11px }
+.metal #printarea th, .metal #printarea td { padding:6px; border:1px solid #aaa }
+.metal #printarea p { margin-top:12px; font-size:11px }
+.metal a { color:black; text-decoration:none }
+}
+.metal .calculator { grid-template-columns:minmax(340px,.85fr) minmax(0,1.4fr) }
+.metal .visual-deck { display:grid; grid-template-columns:minmax(0,1.18fr) minmax(190px,.82fr); background:#143848; color:#eaf4f7 }
+.metal .board { background:none; padding:14px; min-width:0 }
+.metal .viewtabs { display:flex; gap:7px }
+.metal .viewtabs button, .metal .modeltools button { border-color:#587989; background:transparent; color:#e7f1f5; font-size:12px; padding:5px 10px; min-height:32px }
+.metal .viewtabs button[aria-pressed=true] { background:#d9ebf2; color:#143848; border-color:#d9ebf2 }
+.metal #model3d { height:290px; width:100%; overflow:hidden }
+.metal #model3d canvas, .metal #model3d svg { display:block; width:100%; height:100% }
+.metal #drawing { height:290px; display:flex; align-items:center }
+.metal #drawing svg { width:100%; height:auto; max-height:100% }
+.metal .modeltools { display:flex; justify-content:center; gap:8px }
+.metal .board-caption { font-size:10px; line-height:1.5; margin-top:9px; color:#bdd6e0 }
+.metal .formula { padding:19px 15px 18px; border-left:1px solid #406170; min-width:0 }
+.metal .eyebrow { text-transform:uppercase; letter-spacing:.08em; font-size:9px; color:#a9c6d4; margin-bottom:5px }
+.metal .formula>strong { font-size:25px; overflow-wrap:anywhere }
+.metal .formula-line { margin:9px 0 12px; font-size:28px; color:#d1e8f1; overflow-wrap:anywhere }
+.metal .formula-line small { font-size:11px; font-weight:400 }
+.metal .formula #formulaTiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px }
+.metal .formula .element { padding:9px 8px; border:1px solid #527383; border-radius:7px; background:#214958; min-width:0 }
+.metal .formula .element strong { font-size:21px; color:#fff }
+.metal .formula .element span { font-size:11px; color:#d5e7ee }
+.metal .formula .element small { font-size:9px; color:#aac8d5 }
+.metal .formula>p { font-size:10px; color:#b9d3df; line-height:1.55; margin-top:12px }
+.metal .normpicker { padding:0 12px 12px; margin-top:12px; border:1px solid #c8dbcf; border-radius:7px; background:#f5f9f3 }
+.metal .normfilter { display:block; margin-top:12px }
+.metal .normfilter input, .metal .normfilter select { width:100%; height:43px; padding:7px; font-size:13px; min-width:0 }
+.metal .reference-nav { border:1px solid var(--line); border-radius:10px; padding:24px; margin:28px 0 }
+.metal .reference-links { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:16px }
+.metal .reference-links a { display:block; padding:13px 16px; background:var(--paper); border-radius:6px; text-decoration:none; font-size:14px }
+.metal .reference-links small { display:block; color:var(--muted); font-size:12px }
+.metal .grade-ref { padding:24px 0; border-top:1px solid var(--line); scroll-margin-top:15px }
+.metal .grade-ref h2 { font-size:22px }
+.metal .grade-ref h3 { margin:16px 0 8px }
+.metal .grade-ref table { font-size:13px; width:100%; border-collapse:collapse }
+.metal .grade-ref td, .metal .grade-ref th { padding:7px 11px; border-bottom:1px solid var(--line); text-align:left }
+.metal .grade-ref p { max-width:920px; margin:9px 0 }
+.metal .grade-ref .chem-inline { display:flex; flex-wrap:wrap; gap:7px }
+.metal .chem-inline span { padding:6px 9px; border:1px solid var(--line); border-radius:5px; background:var(--paper); font-size:12px }
+.metal .reference-page { max-width:1120px; margin:auto; padding:25px }
+.metal .reference-page h1 { margin:18px 0 }
+.metal .reference-index { display:flex; flex-wrap:wrap; gap:8px; margin:22px 0 }
+.metal .reference-index a { font-size:12px; padding:4px 8px; border:1px solid var(--line); border-radius:4px; text-decoration:none }
+.metal .reference-page>p { max-width:920px }
+.metal .print-source { font-size:10px; overflow-wrap:anywhere }
+
+@media (max-width:1120px) {
+.metal .calculator { grid-template-columns:minmax(320px,.9fr) minmax(0,1.1fr) }
+.metal .visual-deck { grid-template-columns:1fr }
+.metal .formula { border-left:0; border-top:1px solid #406170; padding:14px 18px }
+.metal .formula #formulaTiles { grid-template-columns:repeat(5,minmax(0,1fr)) }
+.metal .formula-line { display:inline-block; margin:0 0 8px 14px; font-size:22px }
+.metal .formula>p { margin-top:8px }
+.metal #model3d, .metal #drawing { height:280px }
+}
+@media (max-width:800px) {
+.metal .calculator { grid-template-columns:1fr }
+.metal .answer { border-left:0; border-top:1px solid var(--line) }
+.metal .visual-deck { grid-template-columns:minmax(0,1.2fr) minmax(165px,.8fr) }
+.metal .formula { border-top:0; border-left:1px solid #406170 }
+.metal .formula #formulaTiles { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.metal .formula-line { display:block; margin:7px 0 10px }
+.metal .reference-links { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media (max-width:540px) {
+.metal .editor { padding:19px 16px }
+.metal .visual-deck { grid-template-columns:1fr }
+.metal .formula { border-left:0; border-top:1px solid #406170 }
+.metal .formula #formulaTiles { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.metal .formula-line { display:inline-block; margin:0 0 9px 12px }
+.metal .formula .element { padding:7px }
+.metal .reference-links { grid-template-columns:1fr }
+.metal .reference-nav { padding:19px }
+.metal .reference-page { padding:20px 15px }
+.metal .normpicker .row { grid-template-columns:1fr }
+.metal .navtabs { gap:15px }
+.metal .navtabs button { font-size:12px }
+.metal .searchrow input { font-size:15px }
+.metal .row { gap:10px }
+.metal .board-caption { font-size:11px }
+}
+@media (min-width:801px) and (max-width:1120px) {
+.metal .visual-deck { grid-template-columns:minmax(0,1fr) minmax(155px,.85fr) }
+.metal .formula { border-top:0; border-left:1px solid #406170; padding:15px 10px }
+.metal .formula #formulaTiles { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.metal .formula-line { display:block; margin:8px 0 12px }
+.metal .normpicker .row { grid-template-columns:1fr }
+}
+@media  print {
+.metal .visual-deck, .metal .reference-nav { display:none }
+.metal .print-source { display:block }
+.metal .reference-page a { color:black }
+.metal .grade-ref { break-inside:avoid }
+.metal #printarea table { table-layout:fixed }
+.metal #printarea td, .metal #printarea th { overflow-wrap:anywhere }
+}
+.metal .formula #formulaLine { font-size:12px; line-height:1.4; letter-spacing:0; color:#d5ebf2; margin:6px 0 11px; display:block }
+.metal .formula .element, .metal .element small, .metal .element strong, .metal .element span, .metal .selected strong, .metal .materialhead h2, .metal .comparetable th, .metal .comparetable td { overflow-wrap:anywhere; min-width:0 }
+.metal .formula .element strong { font-size:18px; line-height:1.22 }
+.metal .formula .element small { font-size:10px; color:#c3dce7 }
+.metal .formula .element span { font-weight:600; font-variant-numeric:tabular-nums; line-height:1.4; color:#f2faff }
+.metal .formula>p { font-size:11px; line-height:1.46; margin:12px 0 6px }
+.metal #showChem { border:none; color:#def6ff; padding:3px 0; background:none; line-height:1.4; text-align:left; font-size:12px; text-decoration:underline; text-underline-offset:3px; min-height:30px }
+.metal #showChem:focus-visible, .metal .variants button:focus-visible { outline:2px solid currentColor; outline-offset:2px }
+.metal #showChem:hover { color:#fff }
+.metal #materialcard, .metal #result-panel { scroll-margin-top:16px }
+.metal .wall-box { max-width:570px; margin:14px 0 }
+.metal .wall-box table { width:100%; table-layout:fixed; border-collapse:collapse; font-size:13px }
+.metal .wall-box caption { font-weight:700; color:#193b48; text-align:left; margin-bottom:9px }
+.metal .wall-box th, .metal .wall-box td { padding:8px 6px; border-bottom:1px solid #ccdae2; white-space:normal; text-align:left; overflow-wrap:anywhere; line-height:1.45 }
+.metal .wall-box th { background:#ebf4f7 }
+.metal .wall-box th:first-child { width:40% }
+.metal .variants { display:flex; flex-wrap:wrap; gap:6px; grid-column:1/-1 }
+.metal .variants button, .metal .chem-inline a { font-size:13px; padding:6px 9px; background:#f0f7fb; border:1px solid #b7cfdc; border-radius:6px; color:#174c61 }
+.metal .variants button:hover { background:#dbedf4 }
+.metal .chem-inline span, .metal .materialgrid td { white-space:normal; overflow-wrap:anywhere }
+.metal .tablewrap table.comparetable td, .metal .tablewrap table.comparetable th { white-space:normal }
+.metal .dimensions-key { max-width:840px; margin:16px 0 }
+.metal .dimensions-key summary { cursor:pointer; font-weight:650; color:#195f4c }
+.metal .analog p { overflow-wrap:anywhere }
+
+@media (max-width:430px) {
+.metal .formula .element span, .metal .formula .element small { font-size:10px }
+.metal .formula .element strong { font-size:16px }
+.metal .wall-box table { font-size:12px }
+.metal .wall-box td, .metal .wall-box th { padding:6px 4px }
+}
+@media  print {
+.metal #showChem, .metal .variants { display:none }
+}
+.metal #pricewarn { font-weight:650; color:#72441c }
+.metal #baskettotal { line-height:1.5; overflow-wrap:anywhere }
+
+@media  print {
+.metal #printarea tr { break-inside:avoid }
+.metal #printarea th, .metal #printarea td { white-space:normal; overflow-wrap:anywhere }
+.metal #printarea thead { display:table-header-group }
+.metal #printarea table { width:100%; min-width:0 }
+}
+.metal .analog { overflow-wrap:anywhere; border-color:#08765b; padding:5px 0 5px 14px }
+.metal .analog strong { font-size:15px; line-height:1.45 }
+.metal .analog .status { font-size:12px; color:#17604f; font-weight:600; line-height:1.5 }
+.metal .analog.candidate { border-color:#c28733 }
+.metal .analog.candidate .status { color:#824b0e }
+.metal .analog p, .metal .grade-ref .analog p { font-size:14px; line-height:1.58; margin:6px 0 0 }
+.metal .analog-warning { margin-top:18px; font-size:13px; line-height:1.56; color:#4d6069 }
+.metal .grade-ref:target { border-color:#18755b; box-shadow:0 -2px 0 #18755b }
+.metal .grade-ref:target h2 { color:#126444 }
+.metal .grade-ref .analog { margin:16px 0 18px }
+.metal .selected .jump-grade { background:transparent; color:#126444; text-decoration:underline; text-underline-offset:3px; font-size:13px; font-weight:600; border:0; padding:5px 0; min-height:28px }
+.metal .selected .jump-grade:hover { color:#0a4531 }
+.metal .resultlist button .match-note, .metal .listing button .match-note { color:#126444; font-weight:600; line-height:1.4; overflow-wrap:anywhere; white-space:normal }
+.metal .resultlist button .match-note.pending, .metal .listing button .match-note.pending { color:#874508 }
+.metal .resultlist button, .metal .listing button { height:auto; overflow-wrap:anywhere }
+.metal .materialcard .sectiontitle { scroll-margin-top:20px }
+
+@media (max-width:540px) {
+}
+@media (max-width:365px) {
+}
+.metal .grade-ref .help, .metal .analog, .metal .materialgrid>* { min-width:0 }
+.metal .grade-ref a, .metal .materialhead h2, .metal .reference-index a, .metal .sectiontitle { overflow-wrap:anywhere }
+
+@media (max-width:560px) {
+.metal .analog { padding-left:10px }
+.metal .analog strong { font-size:14px }
+.metal .analog p { font-size:13px }
+}
+.metal #making { margin:25px 0 8px; scroll-margin-top:16px; outline-offset:4px; min-width:0 }
+.metal #making:focus:not(:focus-visible) { outline:none }
+.metal .mk-main, .metal .mk-short { --mk:#126444; --mt:#eaf5f0; font-size:15px; line-height:1.54; overflow-wrap:anywhere; color:var(--ink) }
+.metal .mk-main { border:1px solid var(--line); border-top:3px solid var(--mk); border-radius:12px; padding:clamp(15px,2vw,26px); background:#fff }
+.metal .mk-main h2 { font-size:clamp(21px,2.2vw,27px); line-height:1.22; letter-spacing:-.45px; margin:0 0 9px }
+.metal .mk-main h3, .metal .mk-main h4, .metal .mk-main p, .metal .grade-ref .mk-main h3, .metal .grade-ref .mk-main p { margin:0; line-height:1.52 }
+.metal .mk-main h3, .metal .grade-ref .mk-main h3 { font-size:17px }
+.metal .mk-main h4 { font-size:16px }
+.metal .mk-heading, .metal .mk-form-top, .metal .mk-chem { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px }
+.metal .mk-heading h3, .metal .grade-ref .mk-heading h3 { color:var(--muted); font-weight:500; font-size:16px }
+.metal .mk-heading span, .metal .mk-form-top span { font-size:12px; line-height:1.45; font-weight:650; padding:4px 10px; border-radius:6px; color:var(--mk); background:var(--mt) }
+.metal .mk-flow { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; list-style:none; counter-reset:tech; margin:23px 0 17px; padding:0 }
+.metal .mk-flow li { position:relative; min-width:0; counter-increment:tech; margin:0; padding:0 }
+.metal .mk-flow li:before { content:counter(tech,decimal-leading-zero); display:grid; place-items:center; width:36px; height:36px; background:var(--mk); color:#fff; font-size:14px; font-weight:650; border-radius:50%; margin-bottom:10px }
+.metal .mk-flow li:not(:last-child):after { content:""; position:absolute; left:47px; right:-13px; top:17px; border-top:2px solid #c4dcd2 }
+.metal .mk-flow strong { display:block; font-size:16px; line-height:1.38; margin-bottom:5px }
+.metal .mk-flow p, .metal .mk-options p, .metal .mk-form p, .metal .mk-buy, .metal .grade-ref .mk-flow p, .metal .grade-ref .mk-options p, .metal .grade-ref .mk-example p { color:#2d4856; font-size:15px }
+.metal .mk-chem { gap:6px 10px; color:var(--muted); font-size:13px; margin-block:13px }
+.metal .mk-chem span { background:var(--paper); color:var(--ink); border-radius:5px; font-weight:570; padding:4px 8px }
+.metal .mk-form { padding:16px 19px; border-radius:8px; background:#eff7f4; margin-top:17px }
+.metal .mk-form-top { margin-bottom:8px }
+.metal .mk-form-top span { background:var(--mk); color:#fff }
+.metal .mk-check { background:#f2f6fa }
+.metal .mk-check .mk-form-top span { background:#1f5e78 }
+.metal .mk-options { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-block:13px }
+.metal .mk-options h4 { color:var(--mk); margin:0 0 3px }
+.metal .mk-example { background:#fff; padding:0 14px; border:1px solid #cddfd7; border-radius:8px; margin:7px 0 1px }
+.metal .mk-example summary, .metal .mk-short summary { cursor:pointer; font-weight:640; font-size:15px; color:var(--mk); padding:12px 0; min-height:44px; line-height:1.47 }
+.metal .mk-example summary:hover, .metal .mk-short summary:hover { text-decoration:underline; text-underline-offset:4px }
+.metal .mk-example[open] { padding-bottom:14px }
+.metal .mk-example dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:14px 0 }
+.metal .mk-example dt { font-size:13px; color:var(--muted) }
+.metal .mk-example dd { margin:2px 0; font-weight:650; color:var(--ink); font-size:16px }
+.metal .mk-main .mk-buy, .metal .grade-ref .mk-main .mk-buy { margin:17px 0 7px }
+.metal .mk-buy strong { display:block; color:var(--ink); margin-bottom:4px }
+.metal .mk-main .mk-note, .metal .grade-ref .mk-main .mk-note { color:var(--muted); font-size:13px }
+.metal .mk-short { margin:15px 0 }
+.metal .mk-short>summary { padding:12px 14px; background:var(--mt); border-radius:8px }
+.metal .mk-short[open]>summary { border-radius:8px 8px 0 0 }
+.metal .mk-short>.mk-main { border-radius:0 0 8px 8px; border-top:0; padding:16px }
+.metal #librarycard .mk-flow, .metal #librarycard .mk-options, .metal #librarycard dl { grid-template-columns:1fr; gap:12px }
+.metal #librarycard .mk-flow li { padding-left:44px }
+.metal #librarycard .mk-flow li:before { position:absolute; left:0; top:0; width:32px; height:32px }
+.metal #librarycard .mk-flow li:after { display:none }
+.metal .selected .jump-grade[data-tech] { display:inline-flex; align-items:center; gap:6px }
+.metal .selected { row-gap:5px }
+
+@media (max-width:810px) {
+.metal .mk-flow, .metal .mk-options, .metal .mk-example dl { grid-template-columns:1fr; gap:14px }
+.metal .mk-flow li { padding-left:43px }
+.metal .mk-flow li:before { position:absolute; left:0; top:0; width:32px; height:32px; font-size:13px }
+.metal .mk-flow li:not(:last-child):after { top:39px; bottom:-8px; left:15px; right:auto; border-top:0; border-left:2px solid #c4dcd2 }
+.metal .mk-form { padding:14px }
+.metal .mk-main .mk-heading { align-items:start }
+.metal .mk-example dl { gap:7px }
+.metal .mk-chem b { width:100% }
+
+}
+@media (max-width:460px) {
+.metal .mk-main, .metal .mk-short>.mk-main { padding:14px 12px }
+.metal .mk-form { margin-inline:-4px; padding:11px }
+.metal .mk-example { padding-inline:10px }
+.metal .mk-flow p, .metal .mk-options p, .metal .mk-form p, .metal .mk-buy, .metal .grade-ref .mk-flow p, .metal .grade-ref .mk-options p, .metal .grade-ref .mk-example p { font-size:14px }
+.metal .mk-flow strong { font-size:15px }
+.metal #librarycard>.mk-short>.mk-main { padding-inline:10px }
+
+}
+@media  print {
+.metal .mk-flow li { break-inside:avoid }
+.metal .mk-flow li:before, .metal .mk-form-top span { background:none; color:#000 }
+.metal .mk-main { break-inside:auto }
+.metal .mk-main p { color:#000 }
+.metal .selected button[data-tech] { display:none }
+}
+.metal .mk-flow .mk-furnace { color:#086248; font-weight:640; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; overflow-wrap:anywhere }
+.metal .mk-flow .mk-furnace:hover { color:#064237; text-decoration-thickness:2px }
+.metal .mk-flow .mk-furnace:focus-visible { outline:2px solid #126444; outline-offset:3px; border-radius:2px }
+
+.metal { font-size: 15px; }
+#calc-metalla { background: transparent; }
+section.metal { background: var(--surface-page); }
+.metal[hidden] { display: none !important; }
+.metal :is([id], .sectiontitle) { scroll-margin-top: calc(var(--site-header-h, 116px) + 18px); }
+.metal .metal-links { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 13px; font-weight: 500; justify-content: flex-end; }
+.metal .metal-links a:hover { text-decoration: underline; }
+.metal .metal-links + [data-metal-status] { padding-block: 10px; color: var(--muted); }
+.metal .calculator, .metal .materialcard, .metal .basket, .metal .reference, .metal .reference-nav { background: var(--surface-page); }
+.metal .calculator { border-radius: var(--r-xl,18px); }
+.metal button { border-radius: 10px; }
+.metal .navtabs button { border-radius: 0; }
+.metal button.primary { color: white; }
+.metal :is(.mk-flow, .mk-options) { list-style: none; }
+.metal .reference-page { max-width: var(--container-wide); padding-block: 30px 60px; }
+.metal .reference-page .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+.metal .reference-page .crumbs a:hover { text-decoration: underline; }
+.metal dialog { max-width: min(94vw,480px); margin: auto; padding: 22px; background: var(--surface-page); color: var(--text-primary); }
+.metal #linkvalue { width: 100%; margin-block: 10px; }
+@media (min-width: 1050px) {
+  .metal .metal-links { float: right; position: relative; padding-top: 13px; }
+}
+@media (max-width: 1049px) {
+  .metal .metal-links { justify-content: start; margin-bottom: 12px; }
+}
+@media (max-width: 650px) {
+  .metal .metal-links { gap: 4px 12px; font-size: 12px; }
+  .metal .metal-links a[href="#directory"] { display: none; }
+}
+@media print {
+  body:has(#calc-metalla:not([hidden]) #printarea:not(:empty)) :is(.header-shell, .to-top, footer, .cookie-consent, #leadgen, .calc__tabs, .calc__head, .breadcrumb, .v5-header, #calc-metalla > :not(#printarea)) { display: none !important; }
+  .calc:has(#calc-metalla:not([hidden])) { padding: 0; }
+  .metal #printarea, .metal #printarea :is(h2,p,strong) { color: black; background: white; }
+  .metal #printarea :is(th,td) { color: black; background: white; }
+}
