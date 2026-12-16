@@ -104,7 +104,7 @@ export function guideFor(r: HeatingResult, m?: Candidate) {
   const caselimit = caseRule && !!f && (f < criterion.lo - 1e-9 || f > criterion.hi + 1e-9);
   const outside = !!f && (caselimit || (solid && f < criterion.lo - 1e-9));
   const catalog = valid ? m.b.map((x) => x.join('–')).join(' или ') + ' кГц' : '';
-  let title = manual ? 'Вы задали ' + freqUnit(f!) : f ? 'Для пробы ≈ ' + freqUnit(f!) : 'Как уточнить частоту';
+  const title = manual ? 'Заданная частота' : f ? 'Частота для пробы' : 'Как уточнить частоту';
   let lead = '',
     why = '',
     limit = '',

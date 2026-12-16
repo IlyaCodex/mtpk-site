@@ -406,21 +406,45 @@ export function initInduction(host: HTMLElement) {
         ? 'Исходная точка сравнения.'
         : 'По сравнению с ' + freqUnit(base) + ' глубина проникновения тока ' + (f < base ? 'больше' : 'меньше') + ' на ' + fmt(diff, 1) + ' %.';
   }
+  function sectionSummaries(r?: HeatingResult) {
+    const t = r?.s;
+    const grid = t && t.grid !== 'any' ? t.grid + ' В' : '220 / 380 В';
+    const method = t?.method === 'meter' ? 'По счётчику' : 'По КПД';
+    el('extra-meta').textContent = t ? grid + ' · ' + (t.freq ? freqUnit(t.freq) : 'Передача ' + range(t.low, t.high, 2) + '\u00a0%') : '';
+    el('economy-meta').textContent = t ? unit(t.shift, 'ч') + ' · ' + (t.tariff === null ? method : unit(t.tariff, '₽/кВт·ч')) : '';
+    el('test-meta').textContent = t?.calibrated ? 'Передача по замеру ' + unit(t.low, '%', 4) : 'Уточнить долю передачи';
+  }
+
+  type Reading = { label: string; value: string; unit: string };
+  function showReadings(primary: Reading, secondary: Reading | undefined, caption: string, material?: string) {
+    const render = (key: string, reading: Reading) => {
+      el(key + '-label').textContent = reading.label;
+      const value = el(key + '-value');
+      value.hidden = !reading.value;
+      value.replaceChildren(reading.value, node('span', ' ' + reading.unit));
+    };
+    render('primary', primary);
+    el('secondary').hidden = !secondary;
+    if (secondary) render('secondary', secondary);
+    el('lead').classList.toggle('uf-lead--single', !secondary);
+    el('caption').replaceChildren();
+    if (material) el('caption').append(node('b', material + '. '));
+    el('caption').append(caption);
+    el('caption').hidden = !caption && !material;
+  }
+
   function frequencyPanel(guide: ReturnType<typeof guideFor>, m?: Candidate) {
     const { manual, f, ref, info } = guide;
     el('auto').hidden = !manual;
     el('auto').textContent = mode === 'reverse' ? 'Снять ограничение по частоте' : 'Вернуться к автоматическому подбору';
     el('lead').hidden = el('frequency').hidden = false;
     const hero = manual && mode !== 'reverse' ? guide.auto || guide.lead : guide.lead;
-    el('lead').replaceChildren(node('b', guide.title));
-    if (hero) el('lead').append(node('p', hero));
-    if (f && ref.props)
-      el('lead').append(
-        node(
-          'small',
-          ref.props.name + '. Глубина проникновения тока при ' + freqUnit(f) + ' ≈ ' + mmText(skin(f, ref.props.rho, ref.props.mu)) + '.',
-        ),
-      );
+    showReadings(
+      { label: guide.title, value: f ? (manual ? '' : '≈ ') + frequencyText(f) : '', unit: 'кГц' },
+      f && ref.props ? { label: 'Проникновение тока', value: '≈ ' + fmtD(skin(f, ref.props.rho, ref.props.mu)), unit: 'мм' } : undefined,
+      hero,
+      f ? ref.props?.name : undefined,
+    );
     el('heading').textContent = manual ? 'Что даст другая частота' : f ? 'Почему выбрана эта частота' : 'Что влияет на выбор частоты';
     el('reason').replaceChildren(
       ...[manual && hero !== guide.lead ? guide.lead : '', guide.why, guide.limit].filter(Boolean).map((t) => node('p', t)),
@@ -484,16 +508,17 @@ export function initInduction(host: HTMLElement) {
         'Глубина обратно пропорциональна квадратному корню из частоты. Сравнение справочно. Соседние значения могут выходить за диапазон конкретной установки.',
       ),
     );
-    el('lead').replaceChildren(
-      node('b', 'Для сравнения'),
-      node('p', 'При переходе с ' + base + ' на ' + twice + ' глубина уменьшится примерно на 29,3 %. Удваивать частоту для работы не требуется.'),
+    showReadings(
+      { label: 'При ' + base, value: fmtD(d.delta), unit: 'мм' },
+      { label: 'При ' + twice, value: fmtD(d.delta / Math.SQRT2), unit: 'мм' },
+      'При переходе с ' + base + ' на ' + twice + ' глубина уменьшится примерно на 29,3 %. Удваивать частоту для работы не требуется.',
     );
   }
   function compare(r: HeatingResult) {
     const models = r.choices;
     el('compare').hidden = models.length < 2;
     if (models.length < 2) return;
-    el('count').textContent = 'Сравнить модели (' + models.length + ')';
+    el('count').textContent = String(models.length);
     el('offers').innerHTML =
       models
         .map(
@@ -560,6 +585,7 @@ export function initInduction(host: HTMLElement) {
       return;
     }
     const r = solve(s);
+    sectionSummaries('error' in r ? undefined : r);
     if ('error' in r) return error(r, form);
     result = r;
     const t = r.s,
