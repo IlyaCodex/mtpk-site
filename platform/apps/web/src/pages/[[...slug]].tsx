@@ -18,6 +18,12 @@ import { slugToPath } from '@/lib/site';
 /** Страница уходит в браузер чистым HTML: без React-рантайма и без копии данных. */
 export const config = { unstable_runtimeJS: false };
 
+// У инструментов без обложки есть отдельные иллюстрации для превью ссылки.
+const calculatorCovers: Record<string, string> = {
+  '/kalkulyatory/vozduhovody/': '/img/kalkulyatory/air/share.png',
+  '/kalkulyatory/raschet-chillera/': '/img/kalkulyatory/cooling-3/share.png',
+};
+
 // Страницы генерируются при первом запросе и кешируются (ISR); контент-сервис
 // сообщает об изменениях через /api/revalidate. Час — страховка.
 export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback: 'blocking' });
@@ -56,7 +62,7 @@ export const getStaticProps: GetStaticProps<SitePageProps> = async ({ params }) 
         preloadImage: hero ? null : (preload?.href ?? page.preloadImage),
         preloadHero: hero ? heroPreload(hero) : null,
         // превью ссылки — фото товара, статьи или обложки; у главной — общая картинка сайта
-        ogImage: home ? null : pageOgImage(page.jsonLd, hero),
+        ogImage: home ? null : pageOgImage(page.jsonLd, calculatorCovers[path] ?? hero),
         preloadSrcSet: preload?.srcSet ?? null,
         preloadSizes: preload?.sizes ?? null,
         jsonLd: page.jsonLd,

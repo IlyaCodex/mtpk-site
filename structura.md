@@ -396,13 +396,17 @@ L4  ТОВАР (296 шт.)            /products/<раздел>/<категори
 ├── /news/                                              ✅ T15 · Корень «Новости» (индекс-сетка cat-card)
 │   └── 16 статей                                       ✅ T14 · новости (контент со старого сайта, URL 1:1)
 ├── /praktikum/                                         ✅ Раздел напарника · статьи по литейным и термическим процессам
-│   ├── 29 статей (со справочником ниже)                ✅ страницы-документы в базе (kind=document); на хабе — 29 разборов
+│   ├── 31 разбор                                       ✅ страницы-документы в базе (kind=document)
+│   ├── /padenie-napryazheniya-v-kabele/                ✅ расчёт потерь в кабеле и сравнение сечений
 │   ├── /rezhimy-termoobrabotki-metallov/               ✅ справочник режимов термообработки: 50 материалов, поиск,
 │   │                                                      графики (21.10.2026, пакет «РЕЖИМЫ-ТЕРМООБРАБОТКИ-v3»)
 │   └── /indukcionnyy-nagrev-praktikum/ + 4 урока       ✅ под-практикум по индукционному нагреву
 ├── /proizvodstvo/                                      ✅ T10 · «Производство» — литейные участки под ключ
 ├── /nalichie/                                          ✅ T09 · «Наличие на складе» (raw-page, фильтр + JS-рендер из stock.json)
-├── /kalkulyatory/                                      🟡 T18 · «Калькуляторы расчёта» (16.12.2026) — металл #metalla, плавка #plavka, расход дроби #drob, ХТС #hts, индукционный нагрев #induction
+├── /kalkulyatory/                                      ✅ T18 · металл #metalla, плавка #plavka, расход дроби #drob, ХТС #hts, индукционный нагрев #induction
+│   ├── vozduhovody/                                    T18 · расчёт воздуховодов и конструктор трассы
+│   ├── raschet-chillera/                               T18 · подбор градирни или чиллера
+│   ├── padenie-napryazheniya-v-kabele/                 301 → /praktikum/padenie-napryazheniya-v-kabele/
 │   └── metalla/                                        T18 · Калькулятор металла
 │       ├── sortament/                                  Сортамент металлопроката по ГОСТ
 │       └── spravochnik/{steel,stainless,aluminium,copper,brass,bronze,titanium,nickel,castiron}/  Справочник марок (9 страниц)

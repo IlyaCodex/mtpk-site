@@ -36,7 +36,7 @@ function setCookie(name: string, value: string, days: number) {
 
 /** В сохранённых расчётах есть размеры детали, условия работы и цена металла. */
 export function analyticsUrl(url: string): string {
-  return url.replace(/#uh\?.*$/, '#induction').replace(/#calc=.*$/, '#metalla');
+  return url.replace(/#uh\?.*$/, '#induction').replace(/#calc=.*$/, '#metalla').replace(/#(?:v|draft)=.*$/, '');
 }
 
 /** Метки последнего рекламного касания; новый визит с меткой начинает атрибуцию заново. */
@@ -67,7 +67,7 @@ export function getMarketing(): Record<string, string> {
     data.landing_url = analyticsUrl(location.href).slice(0, 500);
     if (external) data.referrer = document.referrer.slice(0, 500);
   } else {
-    if (typeof data.landing_url === 'string' && /#(?:uh\?|calc=)/.test(data.landing_url)) {
+    if (typeof data.landing_url === 'string' && /#(?:uh\?|calc=|v=|draft=)/.test(data.landing_url)) {
       data.landing_url = analyticsUrl(data.landing_url);
       changed = true;
     }

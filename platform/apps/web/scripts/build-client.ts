@@ -180,7 +180,21 @@ const writeManifest: Plugin = {
   },
 };
 
+// Для кнопки «Сохранить расчёт» нужна автономная копия без общих скриптов и полей страницы.
+// Встроенный в неё модуль собирается из тех же исходников. При повторном сохранении читает собственный текст.
+const cableProgram = await build({
+  absWorkingDir: ROOT, entryPoints: ['src/client/cable.ts'], bundle: true, write: false,
+  format: 'iife', target: TARGET, minify: true, charset: 'utf8', legalComments: 'none',
+});
+const cableStyle = await transform(['cable','engineering'].map((name) =>
+  fs.readFileSync(path.join(ROOT, 'public/css/tpl', name + '.css'), 'utf8')
+).join('\n'), {loader: 'css', minify: true});
+
 const modules: BuildOptions = {
+  define: {
+    __CABLE_SCRIPT__: JSON.stringify(cableProgram.outputFiles[0].text),
+    __CABLE_SHEET__: JSON.stringify(cableStyle.code),
+  },
   absWorkingDir: ROOT,
   entryPoints: ENTRIES,
   outdir: OUT,

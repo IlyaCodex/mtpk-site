@@ -1,0 +1,452 @@
+/* Практикум. Падение напряжения */
+.wire-tool{--ink:#122f3d;--blue:#175f79;--green:#247338;--sub:#466370;--edge:#d5e1e6;--page:#f3f7f9;--pad:clamp(18px,2vw,26px)}
+.wire-tool *{box-sizing:border-box}
+.wire-tool [hidden]{display:none!important}
+.wire-tool{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 var(--font-body,Inter),Arial,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+.wire-tool .wrap{width:min(1180px,94%);margin:auto}
+.wire-tool p,.wire-tool h1,.wire-tool h2,.wire-tool h3,.wire-tool dl,.wire-tool dd,.wire-tool fieldset{margin:0}
+.wire-tool h1,.wire-tool h2,.wire-tool h3{line-height:1.18;font-weight:700;letter-spacing:-.026em;text-wrap:balance}
+.wire-tool h1{font-size:clamp(30px,3.2vw,40px);letter-spacing:-.038em}
+.wire-tool h2{font-size:22px}
+.wire-tool h3{font-size:17px}
+.wire-tool a{color:var(--blue);text-underline-offset:4px}
+.wire-tool a:hover{color:var(--green)}
+.wire-tool a,.wire-tool button,.wire-tool summary,.wire-tool select,.wire-tool label{touch-action:manipulation}
+.wire-tool button,.wire-tool input,.wire-tool select{font:inherit;color:inherit;font-variant-numeric:tabular-nums;min-width:0}
+.wire-tool button,.wire-tool select,.wire-tool summary{cursor:pointer}
+.wire-tool button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;border:0;border-radius:8px;background:transparent;padding:9px 15px;font-size:15px;font-weight:600;color:var(--blue);line-height:1.3}
+.wire-tool button:hover{background:#e7f2f6}
+.wire-tool button:disabled{opacity:.5;cursor:not-allowed}
+.wire-tool button svg,.wire-tool summary svg,.wire-tool .limits svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wire-tool :focus-visible,.wire-tool .seg input:focus-visible+span{outline:3px solid #237eaa;outline-offset:3px}
+.wire-tool nav,.wire-tool .modebar,.wire-tool .modes,.wire-tool .actions,.wire-tool .rowtitle{display:flex;align-items:center}
+.wire-tool nav{gap:clamp(18px,2.4vw,34px)}
+.wire-tool nav a{text-decoration:none;color:var(--ink);font-size:15px;font-weight:600}
+.wire-tool nav a:first-child{color:var(--green)}
+.wire-tool .contact{margin-left:auto;text-align:right;line-height:1.4}
+.wire-tool .contact b,.wire-tool .contact span{display:block}
+.wire-tool .contact b{font-size:17px}
+.wire-tool .contact span{font-size:13px;color:var(--sub)}
+.wire-tool .intro{padding:28px 0 20px}
+.wire-tool .intro p{color:var(--sub);margin-top:8px;font-size:17px}
+.wire-tool .modebar{justify-content:space-between;border-bottom:1px solid #cbdbe2;margin-bottom:16px}
+.wire-tool .modes{gap:4px}
+.wire-tool .modes button{padding:10px 20px 11px;font-size:16px;color:var(--sub);border-radius:8px 8px 0 0;margin-bottom:-1px;border-bottom:3px solid transparent}
+.wire-tool .modes button[aria-pressed=true]{color:var(--blue);background:#dfedf4;border-color:var(--blue)}
+.wire-tool .plain{padding:7px 0 7px 8px;font-size:14px}
+.wire-tool .plain:hover{background:none;text-decoration:underline}
+.wire-tool .desk{display:grid;grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr);align-items:start;gap:18px}
+.wire-tool .paper{border:1px solid var(--edge);border-radius:13px;background:white;min-width:0;padding:var(--pad)}
+.wire-tool .options{padding-bottom:12px}
+.wire-tool fieldset{padding:0;border:0;min-width:0}
+.wire-tool .fields,.wire-tool fieldset{margin-top:16px}
+.wire-tool .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.wire-tool .full{grid-column:1/-1}
+.wire-tool legend,.wire-tool .fields label>span:first-child{display:block;color:#305469;font-size:14px;font-weight:600;line-height:1.3;padding:0;margin-bottom:7px}
+.wire-tool .fields label{min-width:0;display:flex;flex-direction:column;justify-content:flex-end}
+.wire-tool .hint,.wire-tool .note,.wire-tool .warning,.wire-tool .limits p,.wire-tool .help p{color:var(--sub);overflow-wrap:anywhere}
+.wire-tool .hint{font-size:14px;line-height:1.48}
+.wire-tool .fields .hint{margin-top:-6px}
+.wire-tool .fields label,.wire-tool .box,.wire-tool .seg label{position:relative}
+.wire-tool .box,.wire-tool select,.wire-tool .edit{min-width:0;display:flex;align-items:center;border-radius:7px;background:white;border:1px solid #b5cbd5;width:100%;height:44px}
+.wire-tool .box input,.wire-tool select,.wire-tool .edit{padding:0 12px;font-size:16px;font-weight:600}
+.wire-tool .box input{background:none;border:0;width:100%;height:100%}
+.wire-tool .box i{flex:none;padding:0 12px 0 0;font:normal 14px var(--font-body,Inter),Arial,sans-serif;color:var(--sub)}
+.wire-tool input::placeholder{color:#627784;font-size:14px;font-weight:400;opacity:1}
+.wire-tool select{font-size:15px;font-weight:500;text-overflow:ellipsis}
+.wire-tool .box input:focus-visible{outline:none}
+.wire-tool .box:focus-within,.wire-tool .edit:focus-visible,.wire-tool select:focus-visible{outline:0;border-color:#237492;box-shadow:0 0 0 3px #247aa024}
+.wire-tool .box:has([aria-invalid=true]),.wire-tool input[aria-invalid=true]{background:#fff3ed;border-color:#ba4e2a}
+.wire-tool .seg{display:flex;gap:4px;padding:3px;border-radius:9px;background:#edf3f6}
+.wire-tool .seg label{flex:1;min-width:0;cursor:pointer}
+.wire-tool .circuit label:first-child{flex:1.43}
+.wire-tool .seg input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.wire-tool .seg span{display:flex;align-items:center;justify-content:center;gap:8px;height:100%;min-height:38px;background:none;border-radius:7px;padding:8px 4px;font-size:15px;font-weight:600;line-height:1.2;color:#345869;text-align:center}
+.wire-tool .seg input:hover+span{background:#ddebf0}
+.wire-tool .seg input:checked+span{background:var(--blue);color:white}
+.wire-tool .wire{width:15px;height:15px;border-radius:50%;display:inline-block;box-shadow:inset 0 0 0 1px #24455733,0 0 0 1px #ffffffb0}
+.wire-tool .cu{background:linear-gradient(140deg,#ffd2a1,#d78245 52%,#97471e)}
+.wire-tool .al{background:linear-gradient(140deg,#f7fcfe,#b7c7d0 52%,#7c919f)}
+.wire-tool .options h3{margin:18px 0 0;padding-top:17px;border-top:1px solid var(--edge)}
+.wire-tool #passportHint,.wire-tool #notice{margin:12px 0;color:var(--blue)}
+.wire-tool details{border-top:1px solid var(--edge)}
+.wire-tool summary{display:flex;gap:9px;align-items:center;min-height:47px;list-style:none;color:var(--blue);font-size:16px;font-weight:600;padding:10px 1px;line-height:1.35}
+.wire-tool summary::-webkit-details-marker{display:none}
+.wire-tool summary:after{content:"";margin:0 6px 4px auto;display:block;width:8px;height:8px;flex:none;border-bottom:2px solid;border-right:2px solid;transform:rotate(45deg)}
+.wire-tool details[open] summary:after{transform:rotate(225deg);margin-bottom:-4px}
+.wire-tool summary:hover{color:var(--green)}
+.wire-tool #economy{margin:18px 0 0;padding-top:4px}
+.wire-tool #economy .fields{margin:5px 0 12px}
+.wire-tool #ecoMark:not(:empty){font-size:12px;color:var(--green)}
+.wire-tool #jump{display:none}
+.wire-tool .board{padding:0;overflow:hidden}
+.wire-tool .scheme{position:relative;background-color:#f7fbfd;background-image:radial-gradient(#bcd2dc99 .9px,transparent .9px);background-size:15px 15px;border-bottom:1px solid var(--edge);padding:16px var(--pad) 14px}
+.wire-tool .endcaps,.wire-tool .route{display:flex;align-items:center;justify-content:space-between;max-width:590px;margin:auto}
+.wire-tool .endcaps div{text-align:center;font-size:14px;color:var(--sub);min-width:100px;max-width:48%;overflow-wrap:anywhere;font-weight:500}
+.wire-tool .endcaps b{display:block;font-size:22px;line-height:1.24;letter-spacing:-.015em;color:var(--ink)}
+.wire-tool .route{margin-top:4px}
+.wire-tool .route svg{display:block;width:100px;max-width:24%;height:auto;flex:none;z-index:1}
+.wire-tool .span{position:relative;flex:1;min-width:0;margin-inline:-4px}
+.wire-tool .dimension{position:absolute;bottom:calc(100% + 14px);width:100%;text-align:center;height:10px;border:solid #6892a4;border-width:0 1px}
+.wire-tool .dimension:before{content:"";position:absolute;inset:50% 0 auto;height:1px;background:#6892a4}
+.wire-tool .dimension span{display:block;position:absolute;bottom:50%;left:50%;transform:translate(-50%,50%);font-size:16px;font-weight:600;color:var(--blue);white-space:nowrap;line-height:1.4;background:#f7fbfd;padding-inline:10px}
+.wire-tool .harness{display:flex;align-items:center;transform:translateY(3px)}
+.wire-tool .sleeve{height:31px;width:22%;position:relative;z-index:1;border-radius:3px;background:linear-gradient(#112c37,#42606d 25%,#365766 43%,#112d39 96%)}
+.wire-tool .sleeve:after{content:"";position:absolute;inset:-1px 2px;width:7px;margin-left:auto;border:1px solid #345564;background:linear-gradient(#719cae,#bfd7de 20%,#91aeb8 65%,#5f8596);border-radius:2px}
+.wire-tool .sleeve:last-child:after{margin-left:0}
+.wire-tool .strands{display:grid;gap:4px;flex:1;margin-inline:-4px}
+.wire-tool .strands div{height:6px;box-shadow:inset 0 1px #a75f30,inset 0 -1px #914a24;background:linear-gradient(#cd793a,#ffd49e 38%,#e68b49 50%,#b06130)}
+.wire-tool .scheme.aluminium .strands div{box-shadow:inset 0 1px #657d8e,inset 0 -1px #506979;background:linear-gradient(#9bacb8,#eff7fb 35%,#b7ceda 55%,#6c8390)}
+.wire-tool .scheme.two .sleeve{height:24px}
+.wire-tool .cableKey{position:absolute;top:calc(100% + 13px);width:100%;text-align:center;font-weight:600;font-size:14px;line-height:1.25;color:#345765;overflow-wrap:anywhere}
+.wire-tool .numbers{padding:18px var(--pad) 10px}
+.wire-tool .numbers h2{color:var(--blue);font-size:17px;letter-spacing:0;font-weight:600}
+.wire-tool .delta{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:20px;font-weight:650;color:var(--blue);line-height:1.14;margin:4px 0 15px}
+.wire-tool .delta strong{font-size:clamp(34px,3vw,43px);letter-spacing:-.038em}
+.wire-tool .delta span{font-size:clamp(24px,2.25vw,32px);letter-spacing:-.02em}
+.wire-tool .delta span:before{content:"";display:inline-block;border-left:1px solid #b4cbd4;height:.82em;margin-right:20px}
+.wire-tool .totals{border-top:1px solid var(--edge);padding:11px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.wire-tool .totals dt{color:var(--sub);font-size:15px}
+.wire-tool .totals dd{font-size:22px;font-weight:650;letter-spacing:-.02em;overflow-wrap:anywhere}
+.wire-tool #meaning{font-size:15px;line-height:1.42}
+.wire-tool #assume{margin-top:7px}
+.wire-tool .note{font-size:14px;margin:8px 0 0;line-height:1.4;color:#715129}
+.wire-tool #breakdown{margin-top:14px}
+.wire-tool #breakdown summary{font-size:15px;min-height:42px}
+.wire-tool .ledger div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #e6eef1;font-size:14px;color:var(--sub)}
+.wire-tool .ledger dd{font-weight:600;color:var(--ink);text-align:right;min-width:25%;overflow-wrap:anywhere}
+.wire-tool #breakdown p{margin:12px 0}
+.wire-tool .warning,.wire-tool #invalid,.wire-tool noscript{font-size:15px;color:#913c1c;background:#fff3ec;border-radius:8px;padding:12px 15px;margin-top:12px}
+.wire-tool #invalid{padding:var(--pad);margin:0}
+.wire-tool #invalid p{margin:10px 0}
+.wire-tool .comparison,.wire-tool .help{margin-top:18px}
+.wire-tool .rowtitle{justify-content:space-between;gap:12px}
+.wire-tool .add,.wire-tool .actions button{border:1px solid #b9cfda}
+.wire-tool .add{background:#fff}
+.wire-tool #compareHint{margin-top:7px}
+.wire-tool #lines{margin-top:17px;--grid:1fr 1.42fr 1fr .9fr 1.22fr 1fr 1.15fr 38px}
+.wire-tool .line{display:grid;grid-template-columns:var(--grid);align-items:center;gap:8px 12px;border-top:1px solid var(--edge);padding:11px 12px;font-size:15px;font-weight:500;overflow-wrap:anywhere}
+.wire-tool .titles{font-size:13px;color:var(--sub);line-height:1.3;align-items:end;font-weight:600;border-top:none;padding-block:3px 10px}
+.wire-tool .line>*{min-width:0}
+.wire-tool .line .val,.wire-tool .titles .num{text-align:right}
+.wire-tool .base{background:#eaf4f8;color:var(--blue);font-weight:650;border-top:1px solid #c2dbe5}
+.wire-tool .base span small{display:block;font-weight:500;font-size:12px}
+.wire-tool .line .editable{display:flex;flex-direction:column;justify-content:flex-end}
+.wire-tool .edit{font-weight:500;font-size:15px;height:39px;border-radius:6px;padding-inline:8px}
+.wire-tool select.edit{font-size:14px}
+.wire-tool .line label.editable>span,.wire-tool .line .val small,.wire-tool .base>span>em{display:none}
+.wire-tool .line .loss{text-align:right;position:relative;isolation:isolate}
+.wire-tool .bar{position:absolute;right:0;bottom:-4px;height:3px;background:#88b9ca;border-radius:4px;z-index:-1}
+.wire-tool .base .bar{background:#26748e}
+.wire-tool .remove{grid-column:-2/-1;grid-row:1;min-height:38px;width:38px;padding:4px;color:#537585}
+.wire-tool .remove:hover{color:#953f1a;background:#fff2e8}
+.wire-tool .line .wide{grid-column:1/-1;font-size:14px;color:var(--sub);text-align:right}
+.wire-tool .line .fault{color:#a03f1b;text-align:left}
+.wire-tool #compareText{padding:14px 0 4px;border-top:1px solid var(--edge)}
+.wire-tool .actions{gap:10px;flex-wrap:wrap;margin-top:16px}
+.wire-tool #save{background:var(--green);color:white;border-color:var(--green)}
+.wire-tool #save:hover{background:#18572a}
+.wire-tool #saveHint{margin-top:10px}
+.wire-tool #saveStatus:not(:empty){color:var(--blue);margin-top:7px}
+.wire-tool .limits{display:flex;gap:13px;align-items:flex-start;margin:25px var(--pad)}
+.wire-tool .limits h2{font-size:18px;letter-spacing:-.012em}
+.wire-tool .limits svg{color:var(--blue);width:22px;height:22px}
+.wire-tool .limits p{font-size:15px;margin-top:6px;max-width:110ch}
+.wire-tool .help{padding-block:22px 10px}
+.wire-tool .help h2{margin-bottom:18px}
+.wire-tool .help summary{min-height:54px}
+.wire-tool .help p{max-width:89ch;margin:0 0 12px}
+.wire-tool .help p:last-child{margin-bottom:23px}
+.wire-tool .help b{font-weight:600;color:var(--ink)}
+@media(max-width:1110px){
+  .wire-tool .desk{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:14px}
+.wire-tool .fields{column-gap:10px}
+.wire-tool .line{gap:8px}
+.wire-tool .line select.edit{padding-inline:4px}
+.wire-tool .edit{padding-inline:6px}
+}
+@media(max-width:980px){
+  .wire-tool .intro{padding:20px 0 16px}
+.wire-tool .intro p{font-size:16px}
+.wire-tool nav{gap:17px}
+.wire-tool nav a{font-size:14px}
+.wire-tool .route svg{width:86px}
+.wire-tool .endcaps div{min-width:86px}
+.wire-tool .seg span{font-size:14px}
+.wire-tool .totals dt{font-size:14px}
+.wire-tool .totals dd{font-size:20px}
+}
+@media(max-width:880px){
+  .wire-tool nav{display:none}
+.wire-tool .desk{grid-template-columns:1fr}
+.wire-tool .wrap{width:min(680px,94%)}
+.wire-tool .route svg{width:96px}
+.wire-tool .endcaps div{min-width:96px}
+.wire-tool .options{padding-bottom:14px}
+.wire-tool #jump{display:block;text-align:center;margin:5px 0 1px;padding:10px;background:#e9f3f8;color:var(--blue);border-radius:8px;text-decoration:none;font-size:15px;font-weight:600}
+.wire-tool .totals dt{font-size:15px}
+}
+@media(max-width:1020px){
+  .wire-tool .line{position:relative;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 16px;padding:14px 8px}
+.wire-tool .line.titles{display:none}
+.wire-tool .line .editable{align-self:stretch}
+.wire-tool .line .val,.wire-tool .line .loss{text-align:left}
+.wire-tool .line label.editable>span,.wire-tool .line .val small,.wire-tool .base>span>em{display:block;font-size:13px;line-height:1.3;color:var(--sub);font-style:normal;margin-bottom:4px;font-weight:500}
+.wire-tool .line .firstVal{grid-column-start:1}
+.wire-tool .line .wide{text-align:left}
+.wire-tool .remove{position:absolute;right:7px;top:16px}
+.wire-tool .line.parts{padding-right:50px}
+.wire-tool .line select.edit{padding-left:8px}
+.wire-tool .edit{height:41px;font-size:16px}
+.wire-tool .line .difference{grid-column:1/-1}
+.wire-tool .line .difference small{display:inline;margin-right:6px}
+.wire-tool .bar{right:auto;left:0}
+}
+@media(max-width:640px){
+  .wire-tool{--pad:16px}
+.wire-tool .wrap{width:calc(100% - 24px)}
+.wire-tool .intro{padding:18px 3px 16px}
+.wire-tool .intro h1{font-size:clamp(26px,6.6vw,31px);line-height:1.1}
+.wire-tool .intro p{font-size:15px;line-height:1.42}
+.wire-tool h2{font-size:20px}
+.wire-tool .contact b{font-size:15px}
+.wire-tool .contact span{font-size:12px}
+.wire-tool .modebar{margin-bottom:12px}
+.wire-tool .modes button{padding-inline:12px;font-size:15px}
+.wire-tool .plain{font-size:13px;gap:5px}
+.wire-tool .fields,.wire-tool fieldset{margin-top:14px}
+.wire-tool .seg span{font-size:14px;min-height:38px}
+.wire-tool .seg.circuit span{font-size:14px}
+.wire-tool .box input{padding:0 9px}
+.wire-tool .box i{padding-right:9px}
+.wire-tool .hint,.wire-tool .note{font-size:13.5px}
+.wire-tool .route svg{width:84px;max-width:22%}
+.wire-tool .endcaps div{min-width:22%;font-size:13px}
+.wire-tool .endcaps b{font-size:19px}
+.wire-tool .span{margin-inline:-2px}
+.wire-tool .scheme{padding:13px 12px 23px}
+.wire-tool .cableKey{font-size:13px;top:calc(100% + 11px)}
+.wire-tool .dimension{bottom:calc(100% + 11px)}
+.wire-tool .dimension span{font-size:14px;padding-inline:6px}
+.wire-tool .totals{gap:9px}
+.wire-tool .totals dt{font-size:14px;line-height:1.25}
+.wire-tool .totals dd{margin-top:4px;font-size:19px;line-height:1.25}
+.wire-tool .numbers h2{font-size:16px}
+.wire-tool .numbers{padding-top:15px}
+.wire-tool .delta{column-gap:12px}
+.wire-tool .delta span:before{margin-right:12px}
+.wire-tool .limits{margin:20px 4px;gap:8px}
+.wire-tool .limits p,.wire-tool .help p{font-size:14.5px}
+.wire-tool .comparison,.wire-tool .help{margin-top:14px}
+.wire-tool .rowtitle{flex-wrap:wrap;gap:9px}
+.wire-tool .rowtitle h2{font-size:20px}
+.wire-tool .line{gap:13px 12px;grid-template-columns:repeat(2,minmax(0,1fr));padding:14px 8px}
+.wire-tool .line.parts{padding-right:8px}
+.wire-tool .line>.editable:nth-child(2){margin-right:36px}
+.wire-tool .line .remove{right:0;top:34px}
+.wire-tool .line .edit,.wire-tool .line select.edit{font-size:16px;padding-inline:6px}
+.wire-tool .line .val{font-weight:600;font-size:16px}
+.wire-tool .line .baseid{grid-column:1/-1}
+.wire-tool .actions{gap:8px;display:grid;grid-template-columns:1.15fr 1fr}
+.wire-tool .actions button,.wire-tool .add{font-size:14px;padding:8px 9px;gap:6px}
+.wire-tool #save{grid-column:1/-1}
+.wire-tool #add{background:#f2f8fb}
+.wire-tool summary{font-size:15px;min-height:48px}
+}
+@media(max-width:480px){
+  .wire-tool .line>.editable:first-child{margin-right:14%}
+.wire-tool .line>.editable:nth-child(2){margin-left:-14%}
+.wire-tool .seg.circuit label:first-child{flex:1.65}
+.wire-tool .route{margin-top:12px}
+.wire-tool .dimension{bottom:calc(100% + 15px)}
+.wire-tool .sleeve{height:25px}
+.wire-tool .scheme.two .sleeve{height:20px}
+.wire-tool .strands{gap:3px}
+.wire-tool .strands div{height:5px}
+.wire-tool .totals div{display:flex;flex-direction:column}
+.wire-tool .totals dt{flex:1}
+.wire-tool .actions button{padding-inline:4px}
+}
+@media(max-width:395px){
+  .wire-tool{--pad:13px}
+.wire-tool .modes button{padding-inline:9px;font-size:14px}
+.wire-tool .plain{font-size:13px}
+.wire-tool .plain svg{display:none}
+.wire-tool .box i{font-size:13px;padding-right:7px}
+.wire-tool .delta strong{font-size:30px}
+.wire-tool .delta span{font-size:22px}
+.wire-tool .seg.circuit span{font-size:13.5px}
+.wire-tool .line .edit,.wire-tool .line select.edit{padding-inline:4px}
+.wire-tool .line select.edit{font-size:14px}
+.wire-tool .ledger div{flex-wrap:wrap;gap:4px}
+.wire-tool .ledger dd{margin-left:auto}
+.wire-tool .fields{gap:12px 9px}
+.wire-tool .scheme{padding-bottom:31px}
+.wire-tool .dimension span{font-size:13px}
+.wire-tool .line{padding-inline:4px}
+.wire-tool .contact b{font-size:14px}
+}
+@media(max-width:350px){
+  .wire-tool .wrap{width:calc(100% - 16px)}
+.wire-tool .plain{max-width:76px;text-align:right;padding:4px}
+.wire-tool .line .edit,.wire-tool .line select.edit{padding-inline:2px}
+.wire-tool .line .editable:first-child{margin-right:21%}
+.wire-tool .line .editable:nth-child(2){margin-left:-21%}
+.wire-tool .actions svg{display:none}
+.wire-tool .endcaps b{font-size:17px}
+}
+.wire-tool #printPage{display:none}
+@page{size:A4;margin:14mm}
+@media print{
+  .wire-tool{background:white;font:10.5pt/1.36 var(--font-body,Inter),Arial,sans-serif;color:#122f3d;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.wire-tool>*:not(#printPage){display:none!important}
+.wire-tool #printPage{display:block}
+.wire-tool #printPage img{width:39mm;height:auto}
+.wire-tool #printPage h1{font-size:19pt;margin:4mm 0}
+.wire-tool #printPage h2{font-size:13pt;margin:4mm 0 2mm;break-after:avoid}
+.wire-tool #printPage p{margin:1.8mm 0}
+.wire-tool #printPage table{font-size:9.3pt;width:100%;table-layout:fixed;border-collapse:collapse}
+.wire-tool #printPage tr{break-inside:avoid}
+.wire-tool #printPage td,.wire-tool #printPage th{border:1px solid #bfd1da;padding:1.4mm;overflow-wrap:anywhere}
+.wire-tool #printPage th{background:#ebf3f6}
+.wire-tool #printPage thead{display:table-header-group}
+.wire-tool #printPage tbody tr:first-child{font-weight:700}
+.wire-tool #printPage .fine{font-size:9.5pt;color:#395362}
+.wire-tool #printPage .printGroup{break-inside:avoid}
+.wire-tool #printPage .printDetail{display:grid;grid-template-columns:1fr 1fr;gap:1mm 6mm;break-inside:avoid;font-size:9pt}
+.wire-tool .printDetail div{display:flex;justify-content:space-between;align-items:baseline;gap:1mm;line-height:1.28;border-bottom:1px solid #dce6ea;padding-bottom:1mm}
+.wire-tool .printDetail dt{color:#395362}
+.wire-tool .printDetail dd{font-weight:600;text-align:right;min-width:26%;overflow-wrap:anywhere}
+}
+.wire-tool #otherWrap{display:block;margin-top:12px;font-size:14px;font-weight:600;color:#305469}
+.wire-tool #otherWrap select{margin-top:6px}
+.wire-tool #materialInfo{margin-top:6px}
+.wire-tool .manual{padding:12px 14px;background:#f1f7f9;border-radius:8px;margin:10px 0 4px}
+.wire-tool .manual input{min-width:0}
+.wire-tool .line .rowMaterial{margin:0;order:2;grid-template-columns:repeat(2,minmax(0,330px));text-align:left}
+.wire-tool .line .rowMaterial label>span:first-child{display:block}
+.wire-tool .line .manual input{font-size:16px}
+.wire-tool .line .grade{text-align:left;font-weight:600;color:var(--blue)}
+.wire-tool .line .fault{order:3}
+.wire-tool select:disabled,.wire-tool .line input:disabled{background:#eef4f7;opacity:1;color:#486373}
+.wire-tool .metalName .brass,.wire-tool .metalName .bronze{font-size:12px;letter-spacing:-.04em;background:#f9edbd;color:#644711}
+.wire-tool .metalName .bronze{background:#f4dfc9;color:#7c411c}
+.wire-tool .metalName .inox{font-size:13px;color:#fff;background:#657985}
+.wire-tool .metalName .custom{color:#fff;background:var(--blue);font-size:19px}
+.wire-tool .materials label:nth-child(4){flex:1.09}
+.wire-tool .materials label:nth-child(2){min-width:105px}
+.wire-tool .seg.materials span{padding-inline:2px}
+.wire-tool .scheme .cableKey{text-wrap:balance}
+.wire-tool .materials label:nth-child(2){flex:1.28}
+.wire-tool #toMetals{padding:7px 0 4px;text-align:left;min-height:32px;max-width:100%}
+.wire-tool .line.titles span{text-wrap:balance}
+.wire-tool #metals .back{display:inline-block;margin:0 0 12px 15px;font-size:14px}
+.wire-tool .parallelBox{display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,33%);align-items:center;gap:7px 12px;background:#edf6f8;border:1px solid #c5dee6;border-radius:9px;margin-top:14px;padding:12px 14px}
+.wire-tool .parallelBox label{font-size:16px;font-weight:620;color:var(--blue);line-height:1.3}
+.wire-tool .parallelBox .box{height:40px}
+.wire-tool #sharing{font-size:14px;color:#744915;line-height:1.4}
+.wire-tool #distribution{margin-top:6px}
+.wire-tool .splitPower{color:var(--blue)}
+.wire-tool .scheme.gold .strands div{background:linear-gradient(#b48b1d,#ffe598 35%,#e2af34 52%,#826110)}
+.wire-tool .scheme.parallel .cableKey{top:calc(100% + 10px)}
+.wire-tool .scheme.parallel:not([data-count="1"]) .sleeve{height:19px}
+.wire-tool .scheme.parallel:not([data-count="1"]) .strands{gap:2px}
+.wire-tool .scheme.parallel:not([data-count="1"]) .strands div{height:4px}
+.wire-tool .scheme.parallel:not([data-count="1"]) .sleeve:after{width:5px}
+.wire-tool .scheme .harness+.harness{margin-top:4px}
+.wire-tool .scheme[data-count="3"] .harness+.harness{margin-top:3px}
+.wire-tool .scheme[data-count="3"] .dimension{bottom:calc(100% + 10px)}
+.wire-tool .scheme[data-count="3"] .cableKey{top:calc(100% + 8px)}
+.wire-tool .scheme[data-count="3"] .route svg{z-index:0}
+.wire-tool .scheme.parallel:not([data-count="1"]) .harness{margin-inline:4px}
+.wire-tool .scheme.parallel:not([data-count="1"]) .span:before,.wire-tool .scheme.parallel:not([data-count="1"]) .span:after{content:"";position:absolute;top:2px;bottom:-4px;left:0;width:7px;z-index:2;background:linear-gradient(90deg,#22495b,#6f98a6,#1d4658);border-radius:2px}
+.wire-tool .scheme.parallel:not([data-count="1"]) .span:after{left:auto;right:0}
+.wire-tool #metals{padding-top:10px;padding-bottom:10px;margin-top:18px}
+.wire-tool #metals summary{letter-spacing:-.015em;font-size:20px}
+.wire-tool #metalBasis{margin:4px 0 17px}
+.wire-tool #metalNote{margin:15px 0}
+.wire-tool #metalCsv{margin:0 0 10px}
+.wire-tool .metalLine{display:grid;grid-template-columns:1.9fr 1.05fr 1fr 1fr 1fr 1fr 1fr;gap:14px;align-items:center;padding:12px 10px;border-top:1px solid var(--edge);font-size:15px}
+.wire-tool .metalLine span{position:relative;min-width:0;text-align:right;overflow-wrap:anywhere}
+.wire-tool .metalLine span:first-child{text-align:left}
+.wire-tool .metalLine b{font-weight:550}
+.wire-tool .metalHead{font-size:13.5px;line-height:1.26;color:var(--sub);font-weight:600;align-items:end;border:0}
+.wire-tool .metalHead span,.wire-tool #printPage .printMaterials th{white-space:pre-line}
+.wire-tool .metalLine .metalName b{text-wrap:balance}
+.wire-tool .line .rowMaterial .box{display:flex;margin:0}
+.wire-tool .rowMaterial input::placeholder{font-size:14px}
+.wire-tool .metalLine small{display:none}
+.wire-tool .metalLine.chosen{background:#eaf4f8;color:var(--blue)}
+.wire-tool .metalLine.chosen b{font-weight:700}
+.wire-tool .metalLine:last-child{border-bottom:1px solid var(--edge)}
+.wire-tool .metalLine .metalName{display:flex;align-items:center;gap:11px}
+.wire-tool .metalName i{display:inline-flex;width:34px;height:32px;align-items:center;justify-content:center;border-radius:6px;font:600 15px/1 var(--font-body,Inter),Arial,sans-serif;color:#335061;background:#e1ecef;flex:none}
+.wire-tool .metalName .cu{background:#ffdfc3;color:#834419}
+.wire-tool .metalName .ag,.wire-tool .metalName .pt{background:#e3e7ed;color:#404f68}
+.wire-tool .metalName .au{background:#fce7b5;color:#835905}
+.wire-tool .metalName .fe,.wire-tool .metalName .w{background:#536f7d;color:white}
+.wire-tool .metalBar{position:absolute;bottom:-5px;right:0;height:4px;border-radius:2px;background:#78a9bb}
+.wire-tool .chosen .metalBar{background:var(--blue)}
+.wire-tool .line .byCable{font-weight:550;color:var(--blue)}
+@media(max-width:1100px){.wire-tool .line{font-size:14px;column-gap:7px}
+}
+@media(max-width:1020px){.wire-tool .line .rowMaterial{order:0}
+}
+@media(max-width:640px){.wire-tool .line .rowMaterial{grid-template-columns:1fr}
+.wire-tool .manual{padding:11px 10px}
+.wire-tool .materials label:nth-child(4){flex:1}
+}
+@media(max-width:445px){.wire-tool .materials{display:grid;grid-template-columns:1fr 1fr}
+.wire-tool .materials span{min-height:36px}
+}
+@media(max-width:900px){
+  .wire-tool .metalLine{gap:8px}
+.wire-tool .metalLine .metalName{gap:6px}
+.wire-tool .metalName i{width:34px}
+}
+@media(max-width:760px){
+  .wire-tool .metalHead{display:none}
+.wire-tool .metalLine:not(.metalHead){grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 9px;padding:14px 7px}
+.wire-tool .metalLine span{text-align:left}
+.wire-tool .metalLine small{display:block;color:var(--sub);font-size:12px;line-height:1.2;margin-bottom:5px}
+.wire-tool .metalLine .metalName{grid-column:1/-1}
+.wire-tool .metalBar{left:0;right:auto}
+}
+@media(max-width:500px){
+  .wire-tool #metals .back{margin-left:0}
+.wire-tool .scheme.parallel:not([data-count="1"]) .sleeve{height:14px}
+.wire-tool .scheme.parallel:not([data-count="1"]) .strands div{height:3px}
+.wire-tool .scheme.parallel:not([data-count="1"]) .strands{gap:1px}
+.wire-tool .scheme.parallel:not([data-count="1"]) .dimension{bottom:calc(100% + 9px)}
+.wire-tool .materials span{gap:5px;font-size:14px}
+.wire-tool .materials label:nth-child(2){flex:1.34}
+.wire-tool #toMetals{font-size:13px;line-height:1.3}
+.wire-tool .scheme.parallel{padding-bottom:38px}
+.wire-tool .scheme.parallel .cableKey{font-size:12.5px}
+.wire-tool .parallelBox{padding:10px}
+.wire-tool #metals summary{font-size:18px}
+.wire-tool #metalCsv{font-size:14px}
+.wire-tool .metalLine:not(.metalHead){grid-template-columns:1fr 1fr;align-items:stretch;padding-inline:10px}
+.wire-tool .metalLine span:not(.metalName){display:flex;flex-direction:column;justify-content:space-between}
+.wire-tool .metalLine small{font-size:13px}
+}
+@media(max-width:355px){
+ .wire-tool .materials span{font-size:13px}
+.wire-tool .materials .wire{display:none}
+.wire-tool .line .edit{font-size:14px}
+.wire-tool .line>.editable:nth-child(2){margin-left:-24%}
+.wire-tool .line>.editable:first-child{margin-right:24%}
+}
+@media print{
+ .wire-tool #printPage .metalPrint{break-before:auto}
+.wire-tool #printPage table{font-size:8.8pt}
+.wire-tool #printPage h2{margin:3mm 0 1.5mm}
+.wire-tool #printPage p{margin:1.2mm 0}
+.wire-tool #printPage .fine{font-size:9pt}
+.wire-tool #printPage th{text-wrap:balance}
+.wire-tool #printPage .printMaterials td:first-child{width:20%}
+.wire-tool #printPage .printMaterials th:first-child{width:20%}
+.wire-tool #printPage .printMaterials tbody tr:first-child{font-weight:400}
+.wire-tool #printPage .printMaterials td:not(:first-child){text-align:right}
+.wire-tool #printPage td,.wire-tool #printPage th{padding:1.1mm}
+}

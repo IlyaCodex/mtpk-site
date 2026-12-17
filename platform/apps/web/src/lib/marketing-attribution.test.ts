@@ -118,11 +118,19 @@ function browser(search = paid(), consent = true) {
     load(code: string) {
       const module = { exports: {} };
       runInNewContext(code, { ...env, module, exports: module.exports, require });
-      return module.exports as { getMarketing(): Record<string, string>; reachGoal(name: string): void; appendAnalytics(fd: FakeData): Promise<void>; initForms(): void };
+      return module.exports as { analyticsUrl(url: string): string; getMarketing(): Record<string, string>; reachGoal(name: string): void; appendAnalytics(fd: FakeData): Promise<void>; initForms(): void };
     },
     data() { return new FakeData(); },
   };
 }
+
+test('Ссылки на расчёт и черновик не передают параметры проекта в аналитику', () => {
+  const m = browser().load(marketingCode);
+  const url = 'https://uralinduktor.ru/kalkulyatory/vozduhovody/';
+  assert.equal(m.analyticsUrl(url + '#v=%7B%22mode%22%3A%22route%22%7D'), url);
+  assert.equal(m.analyticsUrl(url + '#draft=example'), url);
+  assert.equal(m.analyticsUrl(url + '#rooms'), url + '#rooms');
+});
 
 for (const source of ['ya', 'yandex', 'YA']) {
   test(`canonical paid ${source} and AImarketing goal without yclid`, () => {

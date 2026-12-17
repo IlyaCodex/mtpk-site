@@ -35,6 +35,13 @@ ready(() => {
   }
   // вошли в админку — панель администратора (модуль грузится только им)
   if (/(?:^|;\s*)mtpk_bar=1/.test(document.cookie)) void import('./admin-bar').then((m) => m.mountAdminBar());
+  // Автономные инструменты загружаются только на своих страницах.
+  const ducts = document.querySelector<HTMLElement>('.duct-tool');
+  if (ducts) void import('./ducts').then((m) => m.initDucts(ducts));
+  const cooling = document.querySelector<HTMLElement>('.cool-tool');
+  if (cooling) void import('./cooling').then((m) => m.initCooling(cooling));
+  const cable = document.querySelector<HTMLElement>('.wire-tool');
+  if (cable) void import('./cable').then((m) => m.initCable(cable));
   // справочник режимов термообработки (Практикум): поиск, фильтр, пример расчёта — модуль только этой статьи
   const guide = document.querySelector<HTMLElement>('.ui-thermal-guide');
   if (guide) void import('./thermal-guide').then((m) => m.initThermalGuide(guide));

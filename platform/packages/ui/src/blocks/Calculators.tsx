@@ -274,30 +274,39 @@ export function Calculators({ block, ctx }: { block: CalculatorsBlock; ctx: Rend
           {block.head.lead && <Inline as="p" className="calc__lead" html={block.head.lead} />}
         </div>
         {!standalone && (
-          <div className="calc__tabs" role="tablist" aria-label="Калькуляторы">
-            {tabs.map((id, i) => {
-              const def =
-                id === 'metal'
-                  ? { hash: 'metalla', tab: 'Калькулятор металла' }
-                  : id === 'induction'
-                    ? { hash: 'induction', tab: 'Индукционный нагрев' }
-                    : CALCULATORS[id];
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  className={`calc__tab${i === 0 ? ' is-active' : ''}`}
-                  id={`calc-tab-${def.hash}`}
-                  aria-controls={`calc-${def.hash}`}
-                  aria-selected={i === 0}
-                  tabIndex={i === 0 ? 0 : -1}
-                  data-tab={def.hash}
-                >
-                  {def.tab}
-                </button>
-              );
-            })}
+          <div className="calc__nav">
+            <div className="calc__tabs" role="tablist" aria-label="Калькуляторы">
+              {tabs.map((id, i) => {
+                const def =
+                  id === 'metal'
+                    ? { hash: 'metalla', tab: 'Калькулятор металла' }
+                    : id === 'induction'
+                      ? { hash: 'induction', tab: 'Индукционный нагрев' }
+                      : CALCULATORS[id];
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    className={`calc__tab${i === 0 ? ' is-active' : ''}`}
+                    id={`calc-tab-${def.hash}`}
+                    aria-controls={`calc-${def.hash}`}
+                    aria-selected={i === 0}
+                    tabIndex={i === 0 ? 0 : -1}
+                    data-tab={def.hash}
+                  >
+                    {def.tab}
+                  </button>
+                );
+              })}
+            </div>
+            {tabs.includes('metal') && (
+              <nav className="calc__tools" aria-label="Другие калькуляторы">
+                <a href="/kalkulyatory/vozduhovody/">Воздуховоды</a>
+                <a href="/kalkulyatory/raschet-chillera/">Градирни и чиллеры</a>
+                <a href="/praktikum/padenie-napryazheniya-v-kabele/">Потери в кабеле</a>
+              </nav>
+            )}
           </div>
         )}
         {tabs.map((id, i) =>
