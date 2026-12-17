@@ -1,3 +1,4 @@
+import { toolNavigation } from './tool-navigation';
 import { balance, selector, type Equipment } from '@mtpk/content-kit/cooling';
 import { coolingWorkbook } from './cooling-workbook';
 type Control = HTMLInputElement & {
@@ -10,6 +11,7 @@ type Control = HTMLInputElement & {
   close(): void;
 };
 export function initCooling(host: HTMLElement) {
+  const navigation = toolNavigation(host);
   const { fmt, show } = balance;
   const engines: Record<string, ReturnType<typeof selector>> = { tower: selector('tower'), chiller: selector('chiller') };
   const photos = '/img/kalkulyatory/cooling-3/';
@@ -19,7 +21,7 @@ export function initCooling(host: HTMLElement) {
     chiller: { ...balance.defaults },
   };
   const projectKind = 'cooling';
-  let kind: Equipment = location.hash === '#chiller' ? 'chiller' : 'tower',
+  let kind: Equipment = navigation.hash === '#chiller' ? 'chiller' : 'tower',
     tower = kind === 'tower',
     B = engines[kind];
   let last: Record<Equipment, string> = { tower: 'duty', chiller: 'duty' };
@@ -856,6 +858,7 @@ export function initCooling(host: HTMLElement) {
     out.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
   }
   window.addEventListener('beforeprint', () => {
+    if (!host.isConnected) return;
     if (!queued) report('one');
   });
   window.addEventListener('afterprint', () => {
@@ -864,7 +867,7 @@ export function initCooling(host: HTMLElement) {
   });
 
   function loadURL() {
-    if (location.hash === '#furnace') {
+    if (navigation.hash === '#furnace') {
       editEnd(false);
       activate('tower');
       mode = 'furnace';
@@ -872,15 +875,15 @@ export function initCooling(host: HTMLElement) {
       render();
       return;
     }
-    if (['#tower', '#chiller'].includes(location.hash)) {
-      switchType(location.hash.slice(1) as Equipment);
+    if (['#tower', '#chiller'].includes(navigation.hash)) {
+      switchType(navigation.hash.slice(1) as Equipment);
       return;
     }
-    if (!location.hash.startsWith('#v=')) return;
+    if (!navigation.hash.startsWith('#v=')) return;
     editEnd(false);
     try {
-      if (location.hash.length > 4096) throw new Error('Слишком много параметров в ссылке.');
-      const obj = JSON.parse(decodeURIComponent(location.hash.slice(3)));
+      if (navigation.hash.length > 4096) throw new Error('Слишком много параметров в ссылке.');
+      const obj = JSON.parse(decodeURIComponent(navigation.hash.slice(3)));
       const record = restore(obj, obj?.version === undefined ? 1 : obj.version);
       fill(record.v);
     } catch (err: any) {
@@ -893,9 +896,9 @@ export function initCooling(host: HTMLElement) {
   }
   function unbind() {
     blocked = '';
-    if (location.hash.startsWith('#v=') || ['#tower', '#chiller', '#furnace'].includes(location.hash)) {
+    if (navigation.hash.startsWith('#v=') || ['#tower', '#chiller', '#furnace'].includes(navigation.hash)) {
       try {
-        history.replaceState(null, '', location.href.split('#')[0]);
+        navigation.replace('');
       } catch {}
     }
   }
@@ -1025,7 +1028,7 @@ export function initCooling(host: HTMLElement) {
         break;
       }
       case 'link': {
-        const url = location.href.split('#')[0] + '#v=' + encodeURIComponent(JSON.stringify({ version: 5, ...current.v }));
+        const url = navigation.href('#v=' + encodeURIComponent(JSON.stringify({ version: 5, ...current.v })));
         try {
           await navigator.clipboard.writeText(url);
           info(location.protocol === 'file:' ? 'Скопирована локальная ссылка для этого компьютера' : 'Ссылка с параметрами расчёта скопирована');
@@ -1053,7 +1056,7 @@ export function initCooling(host: HTMLElement) {
       $('#pages summary').focus();
     }
   });
-  window.addEventListener('hashchange', loadURL);
+  navigation.listen(loadURL);
   try {
     const items = JSON.parse(localStorage.getItem(key) ?? localStorage.getItem('ui.cooling.4.spec') ?? '[]');
     if (!Array.isArray(items) || items.length) list = restoreProject({ kind: projectKind, version: 5, items });

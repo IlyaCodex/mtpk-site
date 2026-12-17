@@ -129,6 +129,8 @@ test('Ссылки на расчёт и черновик не передают �
   const url = 'https://uralinduktor.ru/kalkulyatory/vozduhovody/';
   assert.equal(m.analyticsUrl(url + '#v=%7B%22mode%22%3A%22route%22%7D'), url);
   assert.equal(m.analyticsUrl(url + '#draft=example'), url);
+  assert.equal(m.analyticsUrl(url + '#vozduhovody:draft=example'), url);
+  assert.equal(m.analyticsUrl(url + '#ohlazhdenie:v=%7B%7D'), url);
   assert.equal(m.analyticsUrl(url + '#rooms'), url + '#rooms');
 });
 

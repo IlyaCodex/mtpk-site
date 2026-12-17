@@ -1,7 +1,8 @@
 /** Конструктор, трёхмерная схема и формы пакета «Воздуховоды». */
 import { Engine, lineLabel, profileName, directions, NET_MAX, NET_ENDS, NET_DEPTH, routeValidate, netBuild, netSolve } from '@mtpk/content-kit/ducts';
+import { toolNavigation } from './tool-navigation';
 /* Ортографическая проекция с буфером глубины. Работает также без WebGL. */
-function DuctViewer(canvas: HTMLCanvasElement) {
+function DuctViewer(canvas: HTMLCanvasElement, compact = false) {
   const pi = Math.PI,
     cos = Math.cos,
     sin = Math.sin,
@@ -219,7 +220,8 @@ function DuctViewer(canvas: HTMLCanvasElement) {
         y0 = min(y0, y);
         y1 = max(y1, y);
       }
-    const scale = zoom * min((W * (W / K < 440 ? 0.67 : 0.69)) / max(0.001, x1 - x0), (H * 0.78) / max(0.001, y1 - y0)),
+    const scale =
+        zoom * min((W * (compact ? 0.92 : W / K < 440 ? 0.67 : 0.69)) / max(0.001, x1 - x0), (H * (compact ? 0.88 : 0.78)) / max(0.001, y1 - y0)),
       proj = (p: any) => {
         let [u, v, z] = rot(p);
         return [(u - (x1 + x0) / 2) * scale + W / 2, (v - (y1 + y0) / 2) * scale + H / 2, z * scale];
@@ -289,6 +291,7 @@ function DuctViewer(canvas: HTMLCanvasElement) {
       ctx.lineWidth = K * 0.85;
       ctx.stroke();
     }
+    if (compact) return;
     const w = W / K,
       l = H / K;
     ctx.scale(K, K);
@@ -386,6 +389,7 @@ type Control = HTMLInputElement & {
 };
 type Fields = Record<string, any>;
 export function initDucts(host: HTMLElement) {
+  const navigation = toolNavigation(host);
   const pageRoot = host;
   const $ = (s: string) => host.querySelector<Control>(s)!,
     $$ = (s: string) => Array.from(host.querySelectorAll<Control>(s)),
@@ -3183,7 +3187,7 @@ export function initDucts(host: HTMLElement) {
   }
   function address(str: any) {
     try {
-      if (location.hash !== str) history.replaceState(null, '', location.href.split('#')[0] + str);
+      navigation.replace(str);
     } catch {}
   }
   function newDraft() {
@@ -3398,8 +3402,7 @@ export function initDucts(host: HTMLElement) {
     const $ = (id: string) => root.getElementById(id) as Control,
       put = (id: string, s: any) => ($(id).textContent = s),
       hide = (id: string, b: any) => ($(id).hidden = b);
-    const base = location.href.split('#')[0];
-    const target = (o: any) => base + '#v=' + encodeURIComponent(JSON.stringify(o));
+    const target = (o: unknown) => navigation.href('#v=' + encodeURIComponent(JSON.stringify(o)));
     for (const a of root.querySelectorAll<Control>('[data-mode]'))
       a.href = target(a.dataset.mode === 'flow' ? { mode: 'flow', solve: 'size' } : { mode: a.dataset.mode });
     const word = (n: any, a: any, b: any, c: any) => (n === 1 ? a : n >= 2 && n <= 4 ? b : c);
@@ -4649,7 +4652,7 @@ export function initDucts(host: HTMLElement) {
       intro.classList.remove('isPlanner');
       host.hidden = true;
       task.setAttribute('aria-pressed', 'false');
-      if (location.hash === '#rooms') address('#home');
+      if (navigation.hash === '#rooms') address('#home');
     }
     function change(e: any) {
       const el = e.target as Control,
@@ -5888,7 +5891,7 @@ export function initDucts(host: HTMLElement) {
       host.hidden = true;
       task.setAttribute('aria-pressed', 'false');
       notice = '';
-      if (location.hash === '#exhaust') address('#home');
+      if (navigation.hash === '#exhaust') address('#home');
     }
     function readBackup() {
       try {
@@ -6044,6 +6047,48 @@ export function initDucts(host: HTMLElement) {
       selected = 0,
       lastPrint = '';
     const speedHelp = attachGuide();
+    const inputs = $('#intro .simpleData');
+    inputs.append($('#intro .engLaunch'));
+    const jump = document.createElement('button');
+    jump.id = 'airJump';
+    jump.type = 'button';
+    jump.hidden = true;
+    const jumpTitle = document.createElement('span');
+    const jumpValue = document.createElement('b');
+    jump.append(jumpTitle, jumpValue);
+    const result = $('#intro .simpleResult');
+    jump.onclick = () => result.scrollIntoView({ block: 'center' });
+    inputs.insertAdjacentHTML(
+      'afterbegin',
+      '<div class="air-params"><h2>Параметры воздуховода</h2><button type="button" id="airReset">' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7"/></svg>Сбросить</button></div>',
+    );
+    inputs.prepend(jump);
+    id('sValue').insertAdjacentHTML('afterend', '<span id="airProfile"></span>');
+    id('simpleNumber').insertAdjacentHTML(
+      'beforeend',
+      '<div class="air-view"><div role="group" aria-label="Вид воздуховода">' +
+        '<button type="button" id="airSolid" aria-pressed="true">3D</button>' +
+        '<button type="button" id="airSection" aria-pressed="false">Сечение</button></div>' +
+        '<canvas tabindex="0" id="airCanvas" aria-label="Модель воздуховода. Вращайте мышью или стрелками, клавиша Home возвращает исходный вид."></canvas></div>',
+    );
+    $('.air-view').append(id('sectionArt'));
+    const canvas = host.querySelector<HTMLCanvasElement>('#airCanvas')!;
+    const sample = DuctViewer(canvas, true);
+    function projection(solid: boolean) {
+      press('airSolid', solid);
+      press('airSection', !solid);
+      show('airCanvas', solid);
+      show('sectionArt', !solid);
+    }
+    id('airSolid').onclick = () => projection(true);
+    id('airSection').onclick = () => projection(false);
+    projection(true);
+    const conditions = document.createElement('details');
+    conditions.className = 'air-conditions';
+    conditions.innerHTML = '<summary>Расположение канала и скорость у решётки</summary>';
+    id('sGuide').before(conditions);
+    conditions.append(id('sGuide'));
     try {
       const state = JSON.parse(localStorage.getItem(saveKey) || 'null');
       if (state?.schema === SCHEMA) {
@@ -6165,7 +6210,10 @@ export function initDucts(host: HTMLElement) {
           unit = want ? 'мм' : 'м/с';
         set('sTitle', label);
         id('sValue').innerHTML = (want ? 'Ø ' : '') + main + ' <small>' + unit + '</small>';
-        id('sectionArt').innerHTML = section(r, d, h);
+        id('sectionArt').innerHTML = section(r, trial, h);
+        // Показан фрагмент прямого участка. Его длина условна и в расчёте расхода не участвует.
+        sample.update({ part: 'straight', shape: r ? 'r' : 'o', D: trial, A: trial, B: h, L: Math.max(trial, r ? h : 0) * 2.45 });
+        set('airProfile', want ? 'При расходе ' + fmt(q, 3) + ' м³/ч' : (r ? fmt(trial, 3) + ' × ' + fmt(h, 3) : 'Ø ' + fmt(trial, 3)) + ' мм');
         id('sCompare').innerHTML = comparison;
         show('sCompare', Boolean(comparison));
         show('sError', false);
@@ -6205,6 +6253,9 @@ export function initDucts(host: HTMLElement) {
         set('sTransfer', 'Проверьте введённые значения для переноса.');
       }
       id('engineer').disabled = !params;
+      jumpTitle.textContent = want ? 'Диаметр' : 'Скорость в канале';
+      jumpValue.textContent = id('sValue').textContent;
+      jump.hidden = !params;
       remember();
     }
     let freshChoice: any = null,
@@ -6469,6 +6520,16 @@ export function initDucts(host: HTMLElement) {
       selected = 0;
       render();
     }
+    id('airReset').onclick = () => {
+      for (const field of inputs.querySelectorAll('input')) field.value = field.defaultValue;
+      rect = false;
+      selected = 0;
+      previousFlow = null;
+      updateSource();
+      projection(true);
+      sample.act('reset');
+      render();
+    };
     id('checkSize').onclick = () => switchView(() => (size = false));
     id('needSize').onclick = () => switchView(() => (size = true));
     id('sRound').onclick = () => switchView(() => (rect = false));
@@ -6571,13 +6632,13 @@ export function initDucts(host: HTMLElement) {
     $('#quick').hidden = true;
     switcher.open = false;
     if (update) address('#home');
-    window.scrollTo(0, 0);
+    if (update) window.scrollTo(0, 0);
   }
 
   const cfg = modules[key],
     mode0 = Object.keys(cfg.modes)[0],
     cacheKey = 'ui.calc.2.' + key;
-  const title = $('h1').textContent;
+  const title = $('h1, .calc__tool-title').textContent;
   if (location.protocol === 'file:')
     $$('.pages a,.also a').forEach((a: any) => {
       if (a.href.endsWith('/')) a.href += 'index.html';
@@ -6990,6 +7051,7 @@ export function initDucts(host: HTMLElement) {
   }
   let queued = false;
   window.addEventListener('beforeprint', () => {
+    if (!host.isConnected) return;
     if (!queued) {
       if (host.classList.contains('simple')) {
         put('#print', homeApp.print());
@@ -7324,7 +7386,7 @@ export function initDucts(host: HTMLElement) {
         break;
       case 'link': {
         if (!calc) return;
-        let url = location.href.split('#')[0] + '#v=' + encodeURIComponent(JSON.stringify(active));
+        const url = navigation.href('#v=' + encodeURIComponent(JSON.stringify(active)));
         try {
           await navigator.clipboard.writeText(url);
           info(location.protocol === 'file:' ? 'Локальная ссылка для этого компьютера скопирована' : 'Ссылка на текущий расчёт скопирована');
@@ -7407,15 +7469,15 @@ export function initDucts(host: HTMLElement) {
     if (e.name !== 'SecurityError') cautionImport('Список не загружен. ' + e.message);
   }
   function loadURL() {
-    if (location.hash.startsWith('#draft=')) {
+    if (navigation.hash.startsWith('#draft=')) {
       try {
-        if (loadDraft(location.hash.slice(7))) return;
+        if (loadDraft(navigation.hash.slice(7))) return;
       } catch {}
       showHome();
       cautionImport('Черновик недоступен или создан в другой редакции. ' + oldNotice + ' Открыта стартовая форма. Сохранённый результат не показан.');
       return;
     }
-    if (location.hash === '#exhaust') {
+    if (navigation.hash === '#exhaust') {
       showHome(false);
       exUI.select();
       return;
@@ -7424,30 +7486,30 @@ export function initDucts(host: HTMLElement) {
       exUI.leave();
       $('#checkSize').click();
     }
-    if (location.hash === '#rooms') {
+    if (navigation.hash === '#rooms') {
       showHome(false);
       roomUI.select();
       return;
     }
-    if (roomUI.active && ['', '#home', '#freshAir'].includes(location.hash)) {
+    if (roomUI.active && ['', '#home', '#freshAir'].includes(navigation.hash)) {
       roomUI.leave();
       $('#checkSize').click();
     }
-    if (location.hash === '#freshAir') {
+    if (navigation.hash === '#freshAir') {
       showHome(false);
       const air = $('#freshAir');
       air.open = true;
       requestAnimationFrame(() => {
-        if (location.hash === '#freshAir') air.scrollIntoView({ block: 'start' });
+        if (navigation.hash === '#freshAir') air.scrollIntoView({ block: 'start' });
       });
       return;
     }
-    if (!location.hash || location.hash === '#home') {
+    if (!navigation.hash || navigation.hash === '#home') {
       showHome(false);
       return;
     }
-    if (!location.hash.startsWith('#v=')) {
-      if (location.hash === '#spec') {
+    if (!navigation.hash.startsWith('#v=')) {
+      if (navigation.hash === '#spec') {
         enterFull();
         markup();
         return;
@@ -7459,7 +7521,7 @@ export function initDucts(host: HTMLElement) {
     newDraft();
     try {
       resetRoute();
-      let request = JSON.parse(decodeURIComponent(location.hash.slice(3)));
+      let request = JSON.parse(decodeURIComponent(navigation.hash.slice(3)));
       const shortcut =
         request &&
         positiveMode(request.mode) &&
@@ -7481,7 +7543,7 @@ export function initDucts(host: HTMLElement) {
       cautionImport('Ссылка не загружена. ' + e.message + ' Открыта стартовая форма. Сохранённый результат не показан.');
     }
   }
-  window.addEventListener('hashchange', loadURL);
+  navigation.listen(loadURL);
   const quickRoot = $('#quick').attachShadow({ mode: 'open' });
   quickRoot.append($('#fastTpl').content.cloneNode(true));
   quickApp = createQuick(quickRoot);
@@ -7492,5 +7554,5 @@ export function initDucts(host: HTMLElement) {
   markup();
   table();
   loadURL();
-  if (typeof location !== 'undefined' && location.hash === '#spec') $('#spec').scrollIntoView();
+  if (typeof location !== 'undefined' && navigation.hash === '#spec') $('#spec').scrollIntoView();
 }

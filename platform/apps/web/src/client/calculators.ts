@@ -1,10 +1,11 @@
 import { calculate, CALCULATORS, formatNumber, type CalcId, type CalcValues } from '@mtpk/content-kit/calculators';
+import { toolPanels } from './calculator-tools';
 import { $, $$ } from './dom';
 import { saveCalculation, showCard, transferCalculation } from './calculator-card';
 
 /**
  * Калькуляторы расчёта (блок calculators, разметка — packages/ui/src/blocks/Calculators.tsx; поля и формулы —
- * content-kit/calculators.ts): вкладки с адресом #metalla / #plavka / #drob / #hts / #induction, пересчёт при вводе, выбор модели из каталога
+ * content-kit/calculators.ts): вкладки с адресом в хеше, пересчёт при вводе, выбор модели из каталога
  * (подставляет её паспортные значения), ошибки полей, «Вернуть пример», сохранение расчёта в .txt, печать и
  * «Обсудить расчёт с инженером» — итог расчёта в поле задачи формы заявки. Подписи берутся из разметки: на .kz они
  * уже на языке страницы. Оформление — styles/calculators.css.
@@ -192,7 +193,8 @@ function initPanel(panel: HTMLElement, equipment: Equipment[]) {
 
 function initSection(section: HTMLElement) {
   const data = JSON.parse($('.calc__data', section)?.textContent || '{}') as { equipment?: Partial<Record<CalcId, Equipment[]>> };
-  const tabs = $$<HTMLButtonElement>('.calc__tabs > [role="tab"]', section);
+  const tools = toolPanels(section);
+  const tabs = $$<HTMLElement>('.calc__tabs > [role="tab"]', section);
   const panels = $$('.calc__panel[data-calc]', section);
   for (const p of panels) initPanel(p, data.equipment?.[p.dataset.calc as CalcId] ?? []);
 
@@ -207,7 +209,7 @@ function initSection(section: HTMLElement) {
   }
   const picker = $('#uh-picker', section);
   let induction: Promise<() => void> | undefined;
-  const select = (tab: HTMLButtonElement, focus = false) => {
+  const select = (tab: HTMLElement, focus = false) => {
     for (const t of tabs) {
       const on = t === tab;
       t.classList.toggle('is-active', on);
@@ -215,6 +217,7 @@ function initSection(section: HTMLElement) {
       t.tabIndex = on ? 0 : -1;
       $(`#${t.getAttribute('aria-controls')}`, section)!.hidden = !on;
     }
+    tools.show(tab);
     if (focus) tab.focus();
     if (tab.dataset.tab === 'metalla') showMetal();
     if (picker && tab.dataset.tab === 'induction') {
@@ -224,27 +227,39 @@ function initSection(section: HTMLElement) {
       });
     }
   };
+  const activate = (tab: HTMLElement, focus = false) => {
+    if (tab.getAttribute('aria-selected') === 'true') return;
+    const hash = tools.address(tab);
+    history.replaceState(history.state, '', `${location.pathname}${location.search}${hash}`);
+    select(tab, focus);
+  };
   for (const t of tabs) {
-    t.addEventListener('click', () => {
-      select(t);
-      history.replaceState(history.state, '', `${location.pathname}${location.search}#${t.dataset.tab}`);
+    t.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      activate(t);
     });
     // стрелки — соседняя вкладка, Home/End — первая и последняя
     t.addEventListener('keydown', (e) => {
+      if (e.key === ' ' && t.matches('a')) {
+        e.preventDefault();
+        activate(t);
+        return;
+      }
       const i = tabs.indexOf(t);
       const moves: Record<string, number> = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 };
       const to = moves[e.key];
       if (to === undefined) return;
       e.preventDefault();
       const next = tabs[(to + tabs.length) % tabs.length]!;
-      select(next, true);
-      history.replaceState(history.state, '', `${location.pathname}${location.search}#${next.dataset.tab}`);
+      activate(next, true);
     });
   }
   function followHash() {
-    const hash = location.hash.startsWith('#uh?') ? '#induction' : location.hash.startsWith('#calc=') ? '#metalla' : location.hash;
+    const hash = location.hash.startsWith('#uh?') ? '#induction' : location.hash.startsWith('#calc=') ? '#metalla' : location.hash.split(':', 1)[0];
     const linked = tabs.find((t) => `#${t.dataset.tab}` === hash);
     if (linked) select(linked);
+    else if (!location.hash && tabs[0]) select(tabs[0]);
   }
   window.addEventListener('hashchange', followHash);
   followHash();

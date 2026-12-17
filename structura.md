@@ -403,7 +403,8 @@ L4  ТОВАР (296 шт.)            /products/<раздел>/<категори
 │   └── /indukcionnyy-nagrev-praktikum/ + 4 урока       ✅ под-практикум по индукционному нагреву
 ├── /proizvodstvo/                                      ✅ T10 · «Производство» — литейные участки под ключ
 ├── /nalichie/                                          ✅ T09 · «Наличие на складе» (raw-page, фильтр + JS-рендер из stock.json)
-├── /kalkulyatory/                                      ✅ T18 · металл #metalla, плавка #plavka, расход дроби #drob, ХТС #hts, индукционный нагрев #induction
+├── /kalkulyatory/                                      ✅ T18 · восемь вкладок, первая — металл #metalla
+│   │                                                      #plavka, #drob, #hts, #induction, #vozduhovody, #ohlazhdenie, #kabel
 │   ├── vozduhovody/                                    T18 · расчёт воздуховодов и конструктор трассы
 │   ├── raschet-chillera/                               T18 · подбор градирни или чиллера
 │   ├── padenie-napryazheniya-v-kabele/                 301 → /praktikum/padenie-napryazheniya-v-kabele/

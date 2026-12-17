@@ -34,6 +34,22 @@ export function initCable(host: HTMLElement) {
   const selected = (name: string) => host.querySelector<Control>('input[name="' + name + '"]:checked')!.value;
   const assignRadio = (name: string, v: any) => all('input[name="' + name + '"]').forEach((e) => (e.checked = e.value === v));
   const pristine = host.cloneNode(true) as HTMLElement;
+  if (host.closest('[data-tool-panel]')) {
+    const title = pristine.querySelector('.calc__tool-title');
+    if (title) {
+      const h1 = document.createElement('h1');
+      h1.textContent = title.textContent;
+      title.replaceWith(h1);
+    }
+    for (const link of host.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
+      link.addEventListener('click', (event) => {
+        const target = host.querySelector(link.hash);
+        if (!target) return;
+        event.preventDefault();
+        target.scrollIntoView({ block: 'start' });
+      });
+    }
+  }
   const saved = JSON.parse(document.getElementById('snapshot')?.textContent || 'null');
   const example = {
     engineering: false,
@@ -954,6 +970,7 @@ export function initCable(host: HTMLElement) {
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
   function printLayout() {
+    if (!host.isConnected) return;
     $('printPage')?.remove();
     const sheet = el('article');
     sheet.id = 'printPage';
@@ -1200,4 +1217,7 @@ export function initCable(host: HTMLElement) {
   load(saved || example);
   if (saved) output('notice', 'Открыт сохранённый расчёт. После правок сохраните новый файл.');
 }
-if (typeof __CABLE_SCRIPT__ === 'undefined') initCable(document.querySelector<HTMLElement>('.wire-tool')!);
+if (typeof __CABLE_SCRIPT__ === 'undefined' && document.getElementById('wire-logic')) {
+  const savedForm = document.querySelector<HTMLElement>('.wire-tool');
+  if (savedForm) initCable(savedForm);
+}

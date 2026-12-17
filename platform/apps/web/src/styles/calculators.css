@@ -436,26 +436,29 @@
   #uh-picker .uf-bars, #uh-picker .uf-pair, #uh-picker .uf-lead { break-inside: avoid; }
   #uh-picker .uf-rail i { print-color-adjust: exact; }
 }
-/* Вкладки и отдельные страницы инструментов. Стрелка обозначает переход на другую страницу. */
-.calc__nav:has(.calc__tools) { display:flex; flex-wrap:wrap; align-items:center; gap:var(--sp-2); margin-bottom:var(--sp-6); }
-.calc .calc__nav:has(.calc__tools) .calc__tabs { margin-bottom:0; }
-.calc__tools { display:flex; align-items:center; flex-wrap:wrap; gap:var(--sp-2); }
-.calc__tools a {
-  display:inline-flex; justify-content:center; align-items:center; gap:7px; height:46px; padding:0 16px;
-  font-size:15px; font-weight:var(--fw-semibold); color:var(--text-brand); text-align:center; text-decoration:none;
-  background:var(--surface-page); border:1px solid var(--border-default); border-radius:999px;
-  transition:border-color var(--duration-fast) var(--ease-out);
+/* Вкладки на общей странице. У ссылок остаётся собственный адрес для открытия в новом окне. */
+.calc .calc__tabs:has([data-tool]) { display:flex; flex-wrap:wrap; gap:8px; overflow:visible; margin:0 0 var(--sp-6); padding:0; }
+.calc .calc__tabs:has([data-tool]) .calc__tab {
+  display:inline-flex; align-items:center; justify-content:center; flex:1 0 auto; padding:6px 12px; text-align:center;
+  min-height:46px; height:auto; line-height:1.22; text-decoration:none; white-space:normal; font-size:clamp(14px,1vw,15px);
 }
-.calc__tools a::after { content:'↗'; font-size:.95em; }
-.calc__tools a:hover { border-color:var(--teal-600); }
-.calc__tools a:focus-visible { outline:2px solid var(--teal-600); outline-offset:2px; }
-@media (min-width:761px) and (max-width:1450px) {
-  .calc__nav:has(.calc__tools) .calc__tab,.calc__tools a { padding-inline:15px; font-size:14px; }
+.calc .calc__tabs a.calc__tab:not(.is-active) { color:var(--text-primary); }
+.calc .calc__tabs a.calc__tab.is-active { color:#fff; }
+.calc__tool[hidden] { display:none; }
+.calc__tool-state { display:flex; justify-content:center; flex-wrap:wrap; gap:16px; padding:48px 20px; font-size:16px; color:var(--text-secondary); background:var(--surface-page); border:1px solid var(--border-default); border-radius:18px; }
+.calc__tool-state :is(a,button) { color:var(--text-brand); padding:0; border:none; font:inherit; background:none; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+.calc__tool[aria-busy=true] .calc__tool-state::before { content:''; width:19px; height:19px; border:2px solid var(--border-default); border-top-color:var(--teal-600); border-radius:50%; animation:calc-loading 1s linear infinite; }
+@keyframes calc-loading { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .calc__tool[aria-busy=true] .calc__tool-state::before { animation:none; } }
+@media (max-width:1399px) {
+  .calc .calc__tabs:has([data-tool]) { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .calc .calc__tabs:has([data-tool]) .calc__tab { min-width:0; padding:6px 8px; }
 }
 @media (max-width:760px) {
-  .calc__nav:has(.calc__tools) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:16px; }
-  .calc__nav:has(.calc__tools) .calc__tabs:has(#calc-tab-induction),.calc__tools { display:contents; }
-  .calc__nav:has(.calc__tools) .calc__tabs #calc-tab-metalla { grid-column:auto; }
-  .calc__tools a { min-height:44px; height:100%; padding:5px; font-size:13px; line-height:1.2; gap:4px; }
+  .calc .calc__tabs:has([data-tool]) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-bottom:16px; }
+  .calc .calc__tabs:has([data-tool]) .calc__tab { font-size:13px; min-height:44px; padding:5px 8px; }
 }
-@media print { .calc__tools { display:none; } }
+@media print {
+  body:has(.calc__tool:not([hidden])) :is(.calc__nav,.calc__head,.breadcrumb,.to-top,#leadgen,.cookie-consent,.header-shell,footer) { display:none!important; }
+  .calc:has(.calc__tool:not([hidden])),.calc:has(.calc__tool:not([hidden])) .calc__inner { background:white; padding:0; margin:0; width:100%; max-width:none; }
+}

@@ -345,11 +345,11 @@ section.metal { background: var(--surface-page); }
 .metal #linkvalue { width: 100%; margin-block: 10px; }
 
 /* Первый экран. Обложка раздела остаётся полной на остальных вкладках. */
-.calc:has(#calc-metalla:not([hidden])) { padding-top: 20px; }
-.calc:has(#calc-metalla:not([hidden])) .breadcrumb { margin-bottom: 12px; }
-.calc:has(#calc-metalla:not([hidden])) .calc__head { margin-bottom: 20px; }
-.calc:has(#calc-metalla:not([hidden])) :is(.calc__eyebrow, .calc__lead) { display: none; }
-.calc:has(#calc-metalla:not([hidden])) .calc__title { margin: 0; font-size: clamp(29px, 3vw, 40px); }
+.calc:has(#calc-metalla:not([hidden]), .calc__tabs [data-tool]) { padding-top: 20px; }
+.calc:has(#calc-metalla:not([hidden]), .calc__tabs [data-tool]) .breadcrumb { margin-bottom: 12px; }
+.calc:has(#calc-metalla:not([hidden]), .calc__tabs [data-tool]) .calc__head { margin-bottom: 20px; }
+.calc:has(#calc-metalla:not([hidden]), .calc__tabs [data-tool]) :is(.calc__eyebrow, .calc__lead) { display: none; }
+.calc:has(#calc-metalla:not([hidden]), .calc__tabs [data-tool]) .calc__title { margin: 0; font-size: clamp(29px, 3vw, 40px); }
 #calc-metalla { --pad: clamp(18px, 2vw, 28px); --radius: 20px; --accent: var(--text-brand); color: var(--text-primary); }
 .metal [data-metal-status] { padding-block: 10px; color: var(--muted); }
 .metal .calculator, .metal .mc-notes { display: grid; grid-template-columns: minmax(0, 1.07fr) minmax(0, 1fr); gap: 20px; }
@@ -548,8 +548,8 @@ html:has(#metal-picker[open]) { overflow: hidden; }
 }
 @media (max-width: 540px) {
   .metal .mc-group + .row { grid-template-columns: minmax(0, 1fr); }
-  .calc:has(#calc-metalla:not([hidden])) { padding-top: 14px; }
-  .calc:has(#calc-metalla:not([hidden])) :is(.calc__head, .calc__tabs) { margin-bottom: 15px; }
+  .calc:has(#calc-metalla:not([hidden]), .calc__tabs [data-tool]) { padding-top: 14px; }
+  .calc:has(#calc-metalla:not([hidden]), .calc__tabs [data-tool]) :is(.calc__head, .calc__tabs) { margin-bottom: 15px; }
   .metal .mc-heading h2 { font-size: 18px; }
   .metal #resetcalc { font-size: 12px; gap: 3px; }
   .metal .fieldlabel, .metal .num span, .metal .mc-density > summary { font-size: 13px; }

@@ -18,6 +18,13 @@ import { CalculatorSketch } from './CalculatorSketch.tsx';
 import { Metal } from './Metal.tsx';
 import { Induction } from './Induction.tsx';
 
+// У этих инструментов есть собственный адрес в базе. Форму подключаем при первом выборе вкладки.
+const tools = [
+  { id: 'ducts', hash: 'vozduhovody', label: 'Калькулятор воздуховодов', href: '/kalkulyatory/vozduhovody/' },
+  { id: 'cooling', hash: 'ohlazhdenie', label: 'Градирни и чиллеры', href: '/kalkulyatory/raschet-chillera/' },
+  { id: 'cable', hash: 'kabel', label: 'Потери в кабеле', href: '/praktikum/padenie-napryazheniya-v-kabele/' },
+];
+
 type Equipment = NonNullable<CalculatorsBlock['equipment']>[CalcId];
 
 /** Модели по группам выбора (порядок — как пришли из каталога). */
@@ -248,6 +255,7 @@ function Panel({ def, block, ctx, active }: { def: CalcDef; block: CalculatorsBl
 export function Calculators({ block, ctx }: { block: CalculatorsBlock; ctx: RenderContext }) {
   const tabs: CalculatorsBlock['tabs'] = block.tabs.length ? [...new Set(block.tabs)] : ['metal', 'melt', 'shot', 'hts', 'induction'];
   const standalone = tabs.length === 1 && tabs[0] === 'metal';
+  const linkedTools = !standalone && tabs.includes('metal') ? tools : [];
   const props = extra(block.attrs, 'section');
   return (
     <section
@@ -299,14 +307,23 @@ export function Calculators({ block, ctx }: { block: CalculatorsBlock; ctx: Rend
                   </button>
                 );
               })}
+              {linkedTools.map(({ id, hash, label, href }) => (
+                <a
+                  key={id}
+                  role="tab"
+                  className="calc__tab"
+                  href={href}
+                  id={`calc-tab-${hash}`}
+                  aria-controls={`calc-${hash}`}
+                  aria-selected={false}
+                  tabIndex={-1}
+                  data-tab={hash}
+                  data-tool={id}
+                >
+                  {label}
+                </a>
+              ))}
             </div>
-            {tabs.includes('metal') && (
-              <nav className="calc__tools" aria-label="Другие калькуляторы">
-                <a href="/kalkulyatory/vozduhovody/">Воздуховоды</a>
-                <a href="/kalkulyatory/raschet-chillera/">Градирни и чиллеры</a>
-                <a href="/praktikum/padenie-napryazheniya-v-kabele/">Потери в кабеле</a>
-              </nav>
-            )}
           </div>
         )}
         {tabs.map((id, i) =>
@@ -318,6 +335,17 @@ export function Calculators({ block, ctx }: { block: CalculatorsBlock; ctx: Rend
             <Panel key={id} def={CALCULATORS[id]} block={block} ctx={ctx} active={i === 0} />
           ),
         )}
+        {linkedTools.map(({ hash }) => (
+          <div
+            key={hash}
+            className="calc__tool"
+            role="tabpanel"
+            aria-labelledby={`calc-tab-${hash}`}
+            id={`calc-${hash}`}
+            data-tool-panel={hash}
+            hidden
+          />
+        ))}
       </div>
       {!standalone && (
         <script

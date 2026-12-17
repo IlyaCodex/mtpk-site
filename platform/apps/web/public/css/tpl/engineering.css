@@ -54,3 +54,19 @@
 body:has(.eng-tool) :is(header,footer,.site-snow,.v5-header,.header-shell,.cookie-consent,.leadgen,[data-cookie-banner],.cookie-banner,.fab){display:none!important}
 body:has(.eng-tool),.eng-tool{padding:0!important;margin:0!important;background:white!important;color:black!important}
 }
+
+/* Внутри вкладки у инструментов общие навигация, заголовок и ширина. */
+.calc__tool .eng-tool{background:transparent}
+.calc__tool .eng-tool>.wrap.tool-inner{width:100%;max-width:none;padding:0}
+.calc__tool .calc__tool-title,.calc__tool .duct-tool .lead,.calc__tool .duct-tool.simple .path,.calc__tool .cool-tool .path,.calc__tool .cool-tool .also{display:none}
+.calc__tool .eng-tool.duct-tool #intro{margin-top:0}
+.calc__tool .eng-tool.cool-tool .intro{flex-direction:row-reverse;justify-content:flex-end;align-items:center;margin-bottom:16px}
+.calc__tool .eng-tool.cool-tool .intro p{margin:0;max-width:480px}
+.calc__tool .eng-tool.wire-tool .intro{display:none}
+.calc__tool .eng-tool.duct-tool:not(.simple) .path{justify-content:flex-end;float:right;position:relative;z-index:5;margin:0 0 6px 10px}
+.calc__tool .duct-tool #engineNav{margin-top:0}
+@media(max-width:980px){
+  .calc__tool .eng-tool.cool-tool .intro{flex-direction:column-reverse;align-items:stretch}
+  .calc__tool .eng-tool.cool-tool .intro #lead{max-width:none}
+}
+@media print{.calc__tool .eng-tool>.tool-inner{display:none!important}}
