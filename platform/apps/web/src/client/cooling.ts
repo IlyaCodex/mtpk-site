@@ -1,3 +1,4 @@
+import { arrangeCooling } from './cooling-view';
 import { toolNavigation } from './tool-navigation';
 import { balance, selector, type Equipment } from '@mtpk/content-kit/cooling';
 import { coolingWorkbook } from './cooling-workbook';
@@ -194,15 +195,15 @@ export function initCooling(host: HTMLElement) {
     $('#picked').dataset.state = pick.state;
     text('#pickLabel', m ? pick.label : 'Результат подбора');
     $('#pickModel').replaceChildren(m ? modelLink(m) : node('strong', pick.label));
-    text('#cardPrompt', m ? 'Карточка модели ↗' : '');
+    $('#fig').hidden = !m;
     $('#cardPrompt').hidden = !m;
     if (m) $('#cardPrompt').href = source + m.route;
     const facts = m
       ? [
-          [mode === 'furnace' ? 'Теплоотвод УИГ' : tower ? 'Теплоотвод' : 'Мощность охлаждения', show(m.kw, 'кВт', 6)],
+          [tower ? 'Теплоотвод УИГ' : 'Мощность охлаждения', show(m.kw, 'кВт', 3)],
           ...(tower
             ? [
-                ['Один насос', show(m.pump, 'м³/ч')],
+                ['Подача насоса', show(m.pump, 'м³/ч')],
                 ['Электрическая мощность', show(m.power, 'кВт')],
               ]
             : [
@@ -220,7 +221,24 @@ export function initCooling(host: HTMLElement) {
     );
     $('#facts').hidden = !m;
     text('#pickNote', pick.advice);
-    text('#compareText', tower ? 'Сравнить 10 градирен УИГ' : 'Сравнить 25 чиллеров УИЧ');
+    const guidance = $('.guidance');
+    const important = pick.state !== 'nominal' || mode === 'furnace';
+    const reason = important
+      ? 'Условия подбора'
+      : !tower
+        ? 'Что проверить по паспорту чиллера'
+        : pick.approach == null
+          ? 'Уточните температуру по мокрому термометру'
+          : 'Условия охлаждения и напор насоса';
+    if (guidance.dataset.reason !== reason || (important && guidance.dataset.state !== pick.state)) {
+      guidance.dataset.reason = reason;
+      guidance.dataset.state = pick.state;
+      text('.guidance summary', reason);
+      guidance.open = important;
+    }
+    guidance.classList.toggle('important', important);
+    guidance.hidden = !pick.advice;
+    text('#compareText span', tower ? 'Сравнить 10 градирен' : 'Сравнить 25 чиллеров');
     const tbl = $('#matrix tbody');
     tbl.replaceChildren(
       ...pick.check.map((c: any) => {
@@ -316,7 +334,7 @@ export function initCooling(host: HTMLElement) {
     }
     text('#photoTitle', tower ? 'Закрытые градирни УИГ' : 'Промышленные чиллеры УИЧ');
     text('#photoCaption', i + 1 + ' из ' + set.length + ' · ' + alt);
-    text('#fig small', 'Пример исполнения ' + (tower ? 'УИГ' : 'УИЧ') + '. Комплектация зависит от модели.');
+    text('#fig small', 'Пример исполнения ' + (tower ? 'УИГ' : 'УИЧ'));
     $('#enlarge').setAttribute('aria-label', 'Увеличить изображение. ' + alt);
     for (const b of $$('[data-photo]')) b.setAttribute('aria-pressed', String(Number(b.dataset.photo) === i));
   }
@@ -385,7 +403,7 @@ export function initCooling(host: HTMLElement) {
     const byFurnace = mode === 'furnace';
     host.classList.toggle('furnace', byFurnace);
     $('#peers').hidden = true;
-    for (const el of ['#engineering', '#quick', '#conditionsInfo', '#modelTools']) $(el).hidden = byFurnace;
+    for (const el of ['#engineering', '#quick', '#conditionsInfo']) $(el).hidden = byFurnace;
     if (byFurnace) {
       const select = node('select');
       select.id = 'f-profile';
@@ -540,10 +558,18 @@ export function initCooling(host: HTMLElement) {
     $('#badLink').hidden = !blocked;
     text('#badLink', blocked);
     try {
-      if (blocked) throw new Error('Проверьте данные по ссылке. Введите свои значения или нажмите «Вернуть пример».');
+      if (blocked) throw new Error('Проверьте данные по ссылке. Введите свои значения или нажмите «Сбросить».');
       const r = read();
       choiceResult(r);
       text('#primary h2', r.main[0]);
+      text(
+        '.load-detail',
+        'ref' in r
+          ? ''
+          : mode === 'water' || mode === 'delta'
+            ? 'Для подбора ' + show(r.capacity, 'кВт')
+            : 'Нагрузка ' + show(r.q, 'кВт') + (r.v.res ? ' + запас ' + show(r.v.res, '%', 6) : ' · без запаса'),
+      );
       if ('ref' in r) {
         text('#primary strong', r.main[1]);
         if (r.ref) {
@@ -555,7 +581,7 @@ export function initCooling(host: HTMLElement) {
           text('#peerKw', show(r.ref.power, 'кВт'));
           $('#peers').hidden = false;
         }
-        text('#fig figcaption', '');
+        text('.temperature-drop', '');
         $('#average').hidden = true;
         text('#average', '');
       } else {
@@ -563,7 +589,7 @@ export function initCooling(host: HTMLElement) {
 
         text('.warm b', show(r.hot, '°C', 6));
         text('.cool b', show(r.cold, '°C', 6));
-        text('#fig figcaption', (mode === 'tank' ? 'Охлаждение за ' + show(Number(r.v.time), 'мин', 6) : 'Перепад ΔT') + ' · ' + show(r.dt, '°C', 6));
+        text('.temperature-drop', mode === 'tank' ? 'За ' + show(Number(r.v.time), 'мин', 6) : 'ΔT ' + show(r.dt, '°C', 6));
         $('#average').hidden = !engineering;
         text(
           '#average',
@@ -577,7 +603,7 @@ export function initCooling(host: HTMLElement) {
             : '',
         );
       }
-      text('#primary p', summary(r));
+      text('#explanation', summary(r));
       text(
         '#electric p',
         r.electrical === null
@@ -641,10 +667,10 @@ export function initCooling(host: HTMLElement) {
       text('#caution', '');
       text('#average', '');
       text('#electric p', '');
-      text('#primary p', '');
+      text('#explanation', '');
       text('.warm b', '');
       text('.cool b', '');
-      text('#fig figcaption', '');
+      text('.temperature-drop', '');
     }
     $('#error').hidden = $('#invalid').hidden = Boolean(current);
     $('#result').hidden = $('#breakdown').hidden = !current;
@@ -830,10 +856,16 @@ export function initCooling(host: HTMLElement) {
       article.append(node('h3', r.v.mode === 'furnace' ? r.main[1] : r.main[0] + ' ≈ ' + value(r.main)));
       if (!group) {
         const diagram = $('#fig').cloneNode(true) as HTMLElement;
+        if (mode !== 'furnace') {
+          const row = diagram.querySelector('.diagram')!;
+          row.prepend($('.warm').cloneNode(true));
+          row.append($('.cool').cloneNode(true));
+          row.after(node('figcaption', $('.temperature-drop').textContent));
+        }
         diagram.querySelector('#thumbs')?.remove();
         const picture = diagram.querySelector('.enlarge');
         picture!.replaceWith(picture!.querySelector('img')!);
-        article.append(diagram);
+        if (r.selection.model) article.append(diagram);
       }
       article.append(selectionReport(r));
       const columns = node('div', undefined, 'columns');
@@ -945,7 +977,7 @@ export function initCooling(host: HTMLElement) {
       if (editing < 0) draft = { data: { ...data }, kind, last: { ...last }, mode, engineering, fluid, blocked };
       editing = +d.edit;
       fill(list[editing]);
-      $('.intro').scrollIntoView();
+      $('#workbench').scrollIntoView();
       return;
     }
     if ('dup' in d) {
@@ -1048,7 +1080,7 @@ export function initCooling(host: HTMLElement) {
   document.addEventListener('click', (e) => {
     if (!$('#pages').contains(e.target as Control) || (e.target as Control).closest('a')) $('#pages').open = false;
     const b = (e.target as Control).closest('button');
-    if (b && !b.disabled) action(b).catch((err) => info(err.message));
+    if (b && host.contains(b) && !b.disabled) action(b).catch((err) => info(err.message));
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && $('#pages').open) {
@@ -1063,6 +1095,7 @@ export function initCooling(host: HTMLElement) {
   } catch {
     storageProblem = 'Локальное хранилище недоступно или содержит повреждённый список. Для переноса сохраните проект в файл.';
   }
+  arrangeCooling(host);
   $('#equipment').hidden = $('#workbench').hidden = $('#spec').hidden = false;
   render();
   spec(false);
