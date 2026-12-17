@@ -15,6 +15,7 @@ export function initCooling(host: HTMLElement) {
   const navigation = toolNavigation(host);
   const { fmt, show } = balance;
   const engines: Record<string, ReturnType<typeof selector>> = { tower: selector('tower'), chiller: selector('chiller') };
+  let showModel: ((system: Equipment) => void) | undefined;
   const photos = '/img/kalkulyatory/cooling-3/';
   const furnaceExample = { mass: '500', furnacePower: '400', profile: '500 кг · 400 кВт', legacyProfile: '' };
   const defaults: Record<Equipment, Record<string, string>> = {
@@ -71,6 +72,7 @@ export function initCooling(host: HTMLElement) {
       : ['Мощность охлаждения', 'ккал/ч', 'Питание', 'Потребление', 'Давление', 'Штуцеры'];
     $('#matrix thead tr').replaceChildren(...['Модель', ...labels, 'Отбор'].map((t) => node('th', t)));
     gallery();
+    showModel?.(kind);
   }
 
   const $ = (selector: string) => host.querySelector<Control>(selector)!;
@@ -307,8 +309,8 @@ export function initCooling(host: HTMLElement) {
 
   const images = {
     tower: [
-      ['uig-0.png', 'Общий вид закрытой градирни УИГ и насосного блока'],
       ['uig-1.png', 'Градирня с насосами и шкафом управления'],
+      ['uig-0.png', 'Общий вид закрытой градирни УИГ и насосного блока'],
       ['uig-2.png', 'Блок теплообмена с вентиляторами, вид сверху'],
       ['uig-3.png', 'Насосная группа и шкаф управления в цехе'],
       ['uig-4.avif', 'Градирня и насосный блок на открытой площадке'],
@@ -327,19 +329,21 @@ export function initCooling(host: HTMLElement) {
     const set = images[kind];
     const i = (photoIndex[kind] = (index + set.length) % set.length);
     const [src, alt] = set[i];
-    for (const el of [$('#machine'), $('#fullPhoto')]) {
-      const url = photos + src + (el.id === 'machine' && src.endsWith('.png') ? '?w=640' : '');
-      if (el.getAttribute('src') !== url) el.src = url;
-      el.alt = alt;
-    }
+    const full = $('#fullPhoto');
+    if (photo.open && full.getAttribute('src') !== photos + src) full.src = photos + src;
+    full.alt = alt;
     text('#photoTitle', tower ? 'Закрытые градирни УИГ' : 'Промышленные чиллеры УИЧ');
     text('#photoCaption', i + 1 + ' из ' + set.length + ' · ' + alt);
     text('#fig small', 'Пример исполнения ' + (tower ? 'УИГ' : 'УИЧ'));
-    $('#enlarge').setAttribute('aria-label', 'Увеличить изображение. ' + alt);
     for (const b of $$('[data-photo]')) b.setAttribute('aria-pressed', String(Number(b.dataset.photo) === i));
   }
   function gallery() {
     if ($('#thumbs').dataset.for !== kind) {
+      const [cover, alt] = images[kind][0];
+      $('#machine').src = photos + cover + '?w=960';
+      $('#machine').alt = alt;
+      $('#enlarge').setAttribute('aria-label', 'Открыть галерею. ' + alt);
+      text('#enlarge span', images[kind].length + ' фото');
       $('#thumbs').dataset.for = kind;
       $('#thumbs').replaceChildren(
         ...images[kind].map(([file, name], i) => {
@@ -364,7 +368,10 @@ export function initCooling(host: HTMLElement) {
     const b = (e.target as Control).closest<HTMLElement>('[data-photo]');
     if (b) setPhoto(Number(b.dataset.photo));
   });
-  $('#enlarge').addEventListener('click', () => photo.showModal());
+  $('#enlarge').addEventListener('click', () => {
+    photo.showModal();
+    setPhoto(0);
+  });
   $('#closePhoto').addEventListener('click', () => photo.close());
   $('#backPhoto').addEventListener('click', () => setPhoto(photoIndex[kind] - 1));
   $('#nextPhoto').addEventListener('click', () => setPhoto(photoIndex[kind] + 1));
@@ -590,6 +597,10 @@ export function initCooling(host: HTMLElement) {
         text('.warm b', show(r.hot, '°C', 6));
         text('.cool b', show(r.cold, '°C', 6));
         text('.temperature-drop', mode === 'tank' ? 'За ' + show(Number(r.v.time), 'мин', 6) : 'ΔT ' + show(r.dt, '°C', 6));
+        $('.temperatures').classList.toggle(
+          'wide',
+          $$('.temperatures b,.temperature-drop').some((el) => (el.textContent || '').length > (el.tagName === 'B' ? 6 : 10)),
+        );
         $('#average').hidden = !engineering;
         text(
           '#average',
@@ -856,13 +867,13 @@ export function initCooling(host: HTMLElement) {
       article.append(node('h3', r.v.mode === 'furnace' ? r.main[1] : r.main[0] + ' ≈ ' + value(r.main)));
       if (!group) {
         const diagram = $('#fig').cloneNode(true) as HTMLElement;
+        diagram.querySelectorAll('canvas,.model-hint,.model-expand').forEach((el) => el.remove());
         if (mode !== 'furnace') {
           const row = diagram.querySelector('.diagram')!;
           row.prepend($('.warm').cloneNode(true));
           row.append($('.cool').cloneNode(true));
           row.after(node('figcaption', $('.temperature-drop').textContent));
         }
-        diagram.querySelector('#thumbs')?.remove();
         const picture = diagram.querySelector('.enlarge');
         picture!.replaceWith(picture!.querySelector('img')!);
         if (r.selection.model) article.append(diagram);
@@ -1100,4 +1111,11 @@ export function initCooling(host: HTMLElement) {
   render();
   spec(false);
   loadURL();
+  // Сначала показываем фото. Расчёт, карточки и печать доступны также без WebGL.
+  void import('./cooling-viewer')
+    .then(({ coolingViewer }) => {
+      showModel = coolingViewer(host);
+      showModel?.(kind);
+    })
+    .catch((error) => console.warn('Недоступен просмотр в 3D', error));
 }

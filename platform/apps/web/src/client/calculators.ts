@@ -209,6 +209,21 @@ function initSection(section: HTMLElement) {
   }
   const picker = $('#uh-picker', section);
   let induction: Promise<() => void> | undefined;
+  // Горизонтальная лента на телефоне. Прокручиваем только навигацию, без скачка страницы.
+  const revealTab = (tab: HTMLElement) => {
+    const row = tab.parentElement!;
+    if (row.scrollWidth <= row.clientWidth) return;
+    const center = tab.getBoundingClientRect().left - row.getBoundingClientRect().left + tab.offsetWidth / 2;
+    row.scrollLeft += center - row.clientWidth / 2;
+  };
+  if (tabs.length && tabs.some((tab) => tab.dataset.tool)) {
+    const row = tabs[0].parentElement!;
+    const observer = new ResizeObserver(() => {
+      const current = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
+      if (current) revealTab(current);
+    });
+    observer.observe(row);
+  }
   const select = (tab: HTMLElement, focus = false) => {
     for (const t of tabs) {
       const on = t === tab;
@@ -219,6 +234,7 @@ function initSection(section: HTMLElement) {
     }
     tools.show(tab);
     if (focus) tab.focus();
+    revealTab(tab);
     if (tab.dataset.tab === 'metalla') showMetal();
     if (picker && tab.dataset.tab === 'induction') {
       induction ??= import('./induction').then(({ initInduction }) => initInduction(picker));

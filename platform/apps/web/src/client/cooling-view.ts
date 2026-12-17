@@ -1,5 +1,12 @@
 // Пиктограммы Solar (480 Design, CC BY 4.0) из набора сайта.
 const icons = {
+  expand:
+    '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path stroke-linejoin="round" d="M12 12L17 7M17 10.75V7H13.25"/><path stroke-linejoin="round" d="M12 12L7 17M7 13.25V17H10.75"/><path d="M2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C16.714 2 19.0711 2 20.5355 3.46447C22 4.92893 22 7.28595 22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12Z"/></g>',
+  rotate:
+    '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M12 8V12L14.5 14.5"/><path d="M4.33776 6.87052L5.60414 5.60414C9.10115 2.10713 14.7996 2.13576 18.3319 5.6681C21.8642 9.20044 21.8929 14.8988 18.3959 18.3959C14.8988 21.8929 9.20044 21.8642 5.6681 18.3319C3.57589 16.2397 2.71285 13.3876 3.08355 10.6831M4.32497 4.32497L4.33776 6.87052L6.88331 6.88331"/></g>',
+  close: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g>',
+  check:
+    '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path stroke-linejoin="round" d="M8.5 12.5L10.5 14.5L15.5 9.5"/></g>',
   compare:
     '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C16.714 2 19.0711 2 20.5355 3.46447C22 4.92893 22 7.28595 22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12Z"/><path d="M7 18V9"/><path d="M12 18V6"/><path d="M17 18V13"/></g>',
   formula:
@@ -10,7 +17,7 @@ const icons = {
   link: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M18 15V6H9"/>',
 };
 
-function coolingIcon(name: keyof typeof icons) {
+export function coolingIcon(name: keyof typeof icons) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
@@ -18,42 +25,20 @@ function coolingIcon(name: keyof typeof icons) {
   return svg;
 }
 
-// Схематичные виды установок для переключателя. Фотографии серий остаются в галерее.
-const silhouettes = {
-  tower: `
-    <path fill="#9bb0ba" opacity=".23" d="M1 47l25-9 49 9-27 12z"/>
-    <path fill="#405766" d="M6 44l22-7 42 7-21 11-43-8z"/>
-    <path fill="#5f7582" d="M26 14l22 4v34l-22-5z"/>
-    <path fill="#afbec6" d="M48 18l21-6v31l-21 9z"/>
-    <path fill="#8098a6" d="M26 23l22 5v21l-22-5z"/>
-    <path fill="#8ccb68" d="M5 10l22-7 42 8-21 8z"/>
-    <path fill="#5eac44" d="M5 10l43 9v17L26 31V17L5 13z"/>
-    <path fill="#3c862f" d="M48 19l21-8v16l-21 9z"/>
-    <path stroke="#d7f0bc" d="M6 11l42 9 20-8"/>
-    <g fill="#405766" stroke="#d5dde2" stroke-width="2">
-      <ellipse cx="27" cy="8" rx="8" ry="3"/>
-      <ellipse cx="47" cy="12" rx="8" ry="3"/>
-    </g>
-    <path stroke="#344958" stroke-width="2.8" d="M7 13v31m16-27v30m23-12v16m22-24v16"/>
-    <path stroke="#b5c5ce" stroke-width="4" d="M13 16v8l5 3v15m-4-10h8"/>
-    <path fill="#80c15a" d="M5 10l21 5v11L5 21z"/>
-    <path fill="#18567c" d="M8 40l6-3 10 2v6l-7 3-9-2z"/>
-    <circle cx="10" cy="43" r="4" fill="#287199"/><circle cx="10" cy="43" r="2.4" fill="#154768"/>
-    <path stroke="#607988" d="M28 34l16 3m-16 0 16 3m-16 0 16 3"/>`,
-  chiller: `
-    <path fill="#9bb0ba" opacity=".25" d="M5 46l23-9 43 9-27 12z"/>
-    <path fill="#334e60" d="M13 40l30 7 19-8v6l-19 10-30-7z"/>
-    <path fill="#ecf1f3" stroke="#97aeb9" d="M10 10l20-7 34 7-20 8z"/>
-    <path fill="#d0dce2" stroke="#819daa" d="M10 10l34 8v34l-34-8z"/>
-    <path fill="#90a6b3" stroke="#718a98" d="M44 18l20-8v33l-20 9z"/>
-    <path fill="#f2f6f7" d="M12 12l18 4v30l-18-4z"/>
-    <path stroke="#849ba8" d="M31 16v32m2-27 8 2m-8 1 8 2m-8 1 8 2m-8 1 8 2m-8 1 8 2m-8 1 8 2m-8 1 8 2m-8 1 8 2"/>
-    <path fill="#355266" d="M15 22l12 3v7l-12-3z"/><path fill="#79c98b" d="M17 24l7 1.6v3L17 27z"/>
-    <path stroke="#607b8b" stroke-width="1.6" d="M16 17h1m3 1h1m3 1h1m-10 18 12 3m-12 0 12 3"/>
-    <path fill="#536e80" d="M47 21l14-6v24l-14 7z"/>
-    <path stroke="#a9bec8" stroke-width="1.4" d="M48 24l12-5m-12 9 12-5m-12 9 12-5m-12 9 12-5m-12 9 12-5"/>
-    <ellipse cx="37" cy="10" rx="11" ry="3.6" fill="#607b89" stroke="#a5b7c1" stroke-width="1.6"/>`,
-};
+// Декоративные линии потока в фоне фотографии.
+function flowLines() {
+  const pattern = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  pattern.setAttribute('viewBox', '0 0 760 340');
+  pattern.setAttribute('preserveAspectRatio', 'none');
+  pattern.setAttribute('aria-hidden', 'true');
+  pattern.classList.add('flow-lines');
+  for (let n = 0; n < 28; n++) {
+    const path = document.createElementNS(pattern.namespaceURI, 'path');
+    path.setAttribute('d', `M-12 ${244 + n * 3.8} C210 ${175 + n * 5} 268 ${386 - n * 6} 474 ${230 - n * 2} S653 ${47 + n * 3.5} 785 ${4 + n * 6.5}`);
+    pattern.append(path);
+  }
+  return pattern;
+}
 
 /** Сохраняем поля, ссылки и тексты из блока в базе. Переносим узлы один раз, до первого расчёта. */
 export function arrangeCooling(host: HTMLElement) {
@@ -75,14 +60,15 @@ export function arrangeCooling(host: HTMLElement) {
   get('#initial').textContent = 'Параметры охлаждения';
   get('#reset').replaceChildren(get('#reset svg'), 'Сбросить');
   get('.settings>.split').after(get('#equipment'), get('#modes'));
-  for (const [kind, illustration] of Object.entries(silhouettes)) {
-    const button = get('[data-equipment="' + kind + '"]');
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 76 60');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.innerHTML = illustration;
-    button.querySelector('img')!.replaceWith(svg);
+  for (const button of host.querySelectorAll<HTMLElement>('[data-equipment]')) {
+    button.querySelector('img')?.remove();
+    button.querySelector('small')?.remove();
+    button.prepend(coolingIcon('check'));
   }
+  get('#equipment').setAttribute('role', 'group');
+  get('#equipment').setAttribute('aria-label', 'Оборудование');
+  get('#modes').setAttribute('role', 'group');
+  get('#modes').setAttribute('aria-label', 'Способ расчёта');
 
   const help = fold('field-help', 'Как заполнить', get('#lead'), get('#modeHint'), get('#conditionsInfo'), get('#simpleHelp'));
   help.querySelector('summary')!.prepend(coolingIcon('help'));
@@ -93,20 +79,46 @@ export function arrangeCooling(host: HTMLElement) {
 
   const product = div('cooling-product');
   get('#result').append(product);
-  product.append(get('#picked'), get('#fig'));
+  product.append(flowLines(), get('#picked'), get('#fig'));
+  get('#photoCaption').after(get('#thumbs'));
+  get('#enlarge').append(document.createElement('span'));
   get('#facts').after(get('#cardPrompt'));
-  get('#cardPrompt').replaceChildren('Карточка модели', coolingIcon('link'));
+  product.after(get('#facts'));
+  const suffix = document.createElement('span');
+  suffix.textContent = ' модели';
+  const linkLabel = document.createElement('span');
+  linkLabel.append('Карточка', suffix);
+  get('#cardPrompt').replaceChildren(linkLabel, coolingIcon('link'));
   get('#pickModel').parentElement!.replaceWith(get('#pickModel'));
   const temperatures = div('temperatures');
   temperatures.append(get('#fig .warm'), get('#fig .cool'), div('temperature-drop'));
   get('#fig figcaption').remove();
   get('#primary').setAttribute('aria-live', 'polite');
+  const curve = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  curve.setAttribute('viewBox', '0 0 240 36');
+  curve.setAttribute('preserveAspectRatio', 'none');
+  curve.setAttribute('aria-hidden', 'true');
+  curve.innerHTML = `<defs><linearGradient id="cool-drop"><stop stop-color="#ffac69"/>
+    <stop offset=".46" stop-color="#fff3cd"/><stop offset="1" stop-color="#55e8ff"/></linearGradient></defs>
+    <path d="M5 6H69 C119 6 115 30 166 30H235" stroke="url(#cool-drop)" stroke-width="2.5"/>`;
+  temperatures.append(curve);
   get('#primary p').id = 'explanation';
   get('#math').prepend(get('#explanation'));
-  get('#primary').append(div('load-detail'), temperatures);
+  const values = div('heat-value');
+  values.append(get('#primary h2'), get('#primary strong'), div('load-detail'));
+  get('#primary').append(values, temperatures);
   const guidance = fold('guidance', '', get('#pickNote'));
-  product.after(guidance, get('#average'), get('#electric'));
-  get('#board').append(get('#single'));
+  get('#facts').after(guidance, get('#average'), get('#electric'));
+  get('.desk').append(get('#single'));
+  get('#single').prepend(get('#add'), get('#cancel'));
+  for (const action of get('#single').querySelectorAll('button:not(#add):not(#cancel)')) {
+    const title = action.textContent!.trim();
+    action.setAttribute('aria-label', title);
+    action.setAttribute('title', title);
+    const caption = document.createElement('span');
+    caption.textContent = title;
+    action.replaceChildren(action.querySelector('svg')!, caption);
+  }
 
   const tools = get('#modelTools');
   const method = fold('method-guide', 'Методика и примеры', get('#method'));
@@ -115,7 +127,7 @@ export function arrangeCooling(host: HTMLElement) {
   get('#workbench').append(tools);
   get('.strip').remove();
   get('#comparison>summary').replaceChildren(coolingIcon('compare'), document.createElement('span'));
-  get('#breakdown>summary').prepend(coolingIcon('formula'));
+  get('#breakdown>summary').replaceChildren(coolingIcon('formula'), 'Как рассчитано');
   method.querySelector('summary')!.prepend(coolingIcon('method'));
   for (const item of tools.querySelectorAll(':scope > details')) item.setAttribute('name', 'cooling-tools');
 }
