@@ -272,6 +272,11 @@ function initSection(section: HTMLElement) {
     });
   }
   function followHash() {
+    // Сохранённые ссылки на бывшую вкладку ведут к расчёту в Практикуме.
+    if (location.hash === '#kabel' && location.pathname === '/kalkulyatory/') {
+      location.replace('/praktikum/padenie-napryazheniya-v-kabele/');
+      return;
+    }
     const hash = location.hash.startsWith('#uh?') ? '#induction' : location.hash.startsWith('#calc=') ? '#metalla' : location.hash.split(':', 1)[0];
     const linked = tabs.find((t) => `#${t.dataset.tab}` === hash);
     if (linked) select(linked);

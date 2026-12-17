@@ -28,7 +28,6 @@ function stylesheet(href: string) {
 const modules = {
   ducts: () => import('./ducts').then((m) => m.initDucts),
   cooling: () => import('./cooling').then((m) => m.initCooling),
-  cable: () => import('./cable').then((m) => m.initCable),
 };
 
 async function loadPanel(tab: HTMLAnchorElement) {
@@ -42,7 +41,7 @@ async function loadPanel(tab: HTMLAnchorElement) {
   if (!element) throw new Error('На странице нет формы расчёта');
   const sheets = [...source.content.querySelectorAll('link[rel="stylesheet"]')]
     .map((link) => link.getAttribute('href') ?? '')
-    .filter((url) => /^\/(?:assets\/tpl\/(?:ducts|cooling|cable|engineering)-[\w-]+|css\/inline-extracted\/inline-[\w-]+)\.css$/.test(url));
+    .filter((url) => /^\/(?:assets\/tpl\/(?:ducts|cooling|engineering)-[\w-]+|css\/inline-extracted\/inline-[\w-]+)\.css$/.test(url));
   if (!sheets.some((url) => url.startsWith('/assets/tpl/' + name + '-'))) throw new Error('Нет стилей инструмента');
   await Promise.all(sheets.map(stylesheet));
   element.querySelectorAll('script, .crumbs').forEach((el) => el.remove());

@@ -459,9 +459,8 @@
 .calc__tool[aria-busy=true] .calc__tool-state::before { content:''; width:19px; height:19px; border:2px solid var(--border-default); border-top-color:var(--teal-600); border-radius:50%; animation:calc-loading 1s linear infinite; }
 @keyframes calc-loading { to { transform:rotate(360deg); } }
 @media (prefers-reduced-motion:reduce) { .calc__tool[aria-busy=true] .calc__tool-state::before { animation:none; } }
-@media (max-width:1160px) {
-  .calc .calc__tabs:has(#calc-tab-ohlazhdenie) { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0 10px; }
-  .calc .calc__tabs:has(#calc-tab-ohlazhdenie) .calc__tab { min-width:0; min-height:44px; padding:6px 2px; white-space:normal; }
+@media (min-width:761px) and (max-width:1000px) {
+  .calc .calc__tabs:has(#calc-tab-ohlazhdenie) .calc__tab { flex-shrink:1; min-width:min-content; padding-block:6px; white-space:normal; text-wrap:balance; }
 }
 @media (max-width:760px) {
   .calc .calc__nav:has([data-tool]) { margin-inline:calc(-1 * var(--sp-5)); }

@@ -19,11 +19,10 @@ import { Metal } from './Metal.tsx';
 import { Induction } from './Induction.tsx';
 
 // У этих инструментов есть собственный адрес в базе. Форму подключаем при первом выборе вкладки.
-const tools = [
-  { id: 'ducts', hash: 'vozduhovody', label: 'Калькулятор воздуховодов', href: '/kalkulyatory/vozduhovody/' },
-  { id: 'cooling', hash: 'ohlazhdenie', label: 'Градирни и чиллеры', href: '/kalkulyatory/raschet-chillera/' },
-  { id: 'cable', hash: 'kabel', label: 'Потери в кабеле', href: '/praktikum/padenie-napryazheniya-v-kabele/' },
-];
+type ToolTab = { id: 'cooling' | 'ducts'; hash: string; label: string; href: string };
+type Tab = CalculatorsBlock['tabs'][number] | ToolTab;
+const cooling: ToolTab = { id: 'cooling', hash: 'ohlazhdenie', label: 'Градирни и чиллеры', href: '/kalkulyatory/raschet-chillera/' };
+const ducts: ToolTab = { id: 'ducts', hash: 'vozduhovody', label: 'Калькулятор воздуховодов', href: '/kalkulyatory/vozduhovody/' };
 
 type Equipment = NonNullable<CalculatorsBlock['equipment']>[CalcId];
 
@@ -253,9 +252,13 @@ function Panel({ def, block, ctx, active }: { def: CalcDef; block: CalculatorsBl
  * #plavka / #drob / #hts / #induction, сохранение и печать — client/calculators.ts. Подписи и формулы — content-kit/calculators.ts.
  */
 export function Calculators({ block, ctx }: { block: CalculatorsBlock; ctx: RenderContext }) {
-  const tabs: CalculatorsBlock['tabs'] = block.tabs.length ? [...new Set(block.tabs)] : ['metal', 'melt', 'shot', 'hts', 'induction'];
+  const tabs: Tab[] = block.tabs.length ? [...new Set(block.tabs)] : ['metal', 'melt', 'shot', 'hts', 'induction'];
   const standalone = tabs.length === 1 && tabs[0] === 'metal';
-  const linkedTools = !standalone && tabs.includes('metal') ? tools : [];
+  const metal = tabs.indexOf('metal');
+  if (!standalone && metal !== -1) {
+    tabs.splice(metal + 1, 0, cooling);
+    tabs.push(ducts);
+  }
   const props = extra(block.attrs, 'section');
   return (
     <section
@@ -284,7 +287,27 @@ export function Calculators({ block, ctx }: { block: CalculatorsBlock; ctx: Rend
         {!standalone && (
           <div className="calc__nav">
             <div className="calc__tabs" role="tablist" aria-label="Калькуляторы">
-              {tabs.map((id, i) => {
+              {tabs.map((tab, i) => {
+                if (typeof tab === 'object') {
+                  const { id, hash, label, href } = tab;
+                  return (
+                    <a
+                      key={id}
+                      role="tab"
+                      className="calc__tab"
+                      href={href}
+                      id={`calc-tab-${hash}`}
+                      aria-controls={`calc-${hash}`}
+                      aria-selected={false}
+                      tabIndex={-1}
+                      data-tab={hash}
+                      data-tool={id}
+                    >
+                      {label}
+                    </a>
+                  );
+                }
+                const id = tab;
                 const def =
                   id === 'metal'
                     ? { hash: 'metalla', tab: 'Калькулятор металла' }
@@ -307,45 +330,28 @@ export function Calculators({ block, ctx }: { block: CalculatorsBlock; ctx: Rend
                   </button>
                 );
               })}
-              {linkedTools.map(({ id, hash, label, href }) => (
-                <a
-                  key={id}
-                  role="tab"
-                  className="calc__tab"
-                  href={href}
-                  id={`calc-tab-${hash}`}
-                  aria-controls={`calc-${hash}`}
-                  aria-selected={false}
-                  tabIndex={-1}
-                  data-tab={hash}
-                  data-tool={id}
-                >
-                  {label}
-                </a>
-              ))}
             </div>
           </div>
         )}
-        {tabs.map((id, i) =>
-          id === 'metal' ? (
-            <Metal key={id} active={i === 0} standalone={standalone} />
-          ) : id === 'induction' ? (
-            <Induction key={id} active={i === 0} />
+        {tabs.map((tab, i) =>
+          typeof tab === 'object' ? (
+            <div
+              key={tab.hash}
+              className="calc__tool"
+              role="tabpanel"
+              aria-labelledby={`calc-tab-${tab.hash}`}
+              id={`calc-${tab.hash}`}
+              data-tool-panel={tab.hash}
+              hidden
+            />
+          ) : tab === 'metal' ? (
+            <Metal key={tab} active={i === 0} standalone={standalone} />
+          ) : tab === 'induction' ? (
+            <Induction key={tab} active={i === 0} />
           ) : (
-            <Panel key={id} def={CALCULATORS[id]} block={block} ctx={ctx} active={i === 0} />
+            <Panel key={tab} def={CALCULATORS[tab]} block={block} ctx={ctx} active={i === 0} />
           ),
         )}
-        {linkedTools.map(({ hash }) => (
-          <div
-            key={hash}
-            className="calc__tool"
-            role="tabpanel"
-            aria-labelledby={`calc-tab-${hash}`}
-            id={`calc-${hash}`}
-            data-tool-panel={hash}
-            hidden
-          />
-        ))}
       </div>
       {!standalone && (
         <script
