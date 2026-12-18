@@ -17,6 +17,7 @@ import { clean, isTooFast, originAllowed, pageUrlFrom, parseLead, validateLead, 
 import { ATTACH_MAX_BYTES, checkAttachment } from './attachment.ts';
 import { createQueue, type DeliveryResult } from './queue.ts';
 import { adminRoutes } from './admin.ts';
+import { calculationRoute } from './calculations.ts';
 
 const log = createLogger('leads');
 const { db, close } = createDb(env.DATABASE_URL, { max: 5, appName: 'leads' });
@@ -247,6 +248,12 @@ await startService({
     const form = { schema: { tags: ['Заявки'], summary: 'Заявка с формы сайта (multipart/form-data или urlencoded)' } };
     app.post('/api/send.php', { schema: { hide: true } }, handle);
     app.post('/api/leads', form, handle);
+    calculationRoute(app, ALLOWED_HOSTS, async (calculator) => {
+      await db.$executeRaw`
+        INSERT INTO leads.calculator_counts (day, calculator, count)
+        VALUES ((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Yekaterinburg')::date, ${calculator}, 1)
+        ON CONFLICT (day, calculator) DO UPDATE SET count = calculator_counts.count + 1`;
+    });
     app.get('/api/send.php', { schema: { hide: true } }, (_req, reply) => respond(reply, 405, { ok: false, message: 'Метод не поддерживается' }));
     await app.register(adminRoutes, { db, queue, adminToken: env.ADMIN_TOKEN });
   },

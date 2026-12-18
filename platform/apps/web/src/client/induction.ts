@@ -1,3 +1,4 @@
+import { calculationCounter } from './calculation-counter';
 import {
   mats,
   frequencyText,
@@ -33,6 +34,7 @@ import { inductionGoal } from './consent';
 
 /** Четвёртая вкладка T18. Переключение вкладок и адрес страницы обслуживает calculators.ts. */
 export function initInduction(host: HTMLElement) {
+  const recordCalculation = calculationCounter(host, 'induction', '[data-model], #uh-apply, [data-action="trial"]');
   type Mode = 'power' | 'depth' | 'reverse';
   type Controls = {
     mode: HTMLSelectElement;
@@ -399,6 +401,7 @@ export function initInduction(host: HTMLElement) {
     const { props } = refFor(result);
     const value = freqUnit(f) + (props ? ' · ' + mmText(skin(f, props.rho, props.mu)) : '') + ' · ' + status;
     el('fstatus').textContent = value;
+    recordCalculation(true);
     input.setAttribute('aria-valuetext', value);
     const diff = Math.abs(Math.sqrt(base / f) - 1) * 100;
     el('difference').textContent =
@@ -548,6 +551,7 @@ export function initInduction(host: HTMLElement) {
     el('answer').classList.toggle('uf-depth', mode === 'depth');
     if (mode === 'depth') {
       const d = depth(z);
+      recordCalculation(!('error' in d));
       if ('error' in d) return error(d, df);
       penetration = d;
       el('slide').value = String(Math.round(100 * Math.log10(d.freq)));
@@ -586,6 +590,7 @@ export function initInduction(host: HTMLElement) {
     }
     const r = solve(s);
     sectionSummaries('error' in r ? undefined : r);
+    recordCalculation(!('error' in r));
     if ('error' in r) return error(r, form);
     result = r;
     const t = r.s,

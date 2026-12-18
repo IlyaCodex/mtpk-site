@@ -1,5 +1,6 @@
 import { calculate, CALCULATORS, formatNumber, type CalcId, type CalcValues } from '@mtpk/content-kit/calculators';
 import { toolPanels } from './calculator-tools';
+import { calculationCounter } from './calculation-counter';
 import { $, $$ } from './dom';
 import { saveCalculation, showCard, transferCalculation } from './calculator-card';
 
@@ -27,6 +28,7 @@ const text = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' '
 
 function initPanel(panel: HTMLElement, equipment: Equipment[]) {
   const id = panel.dataset.calc as CalcId;
+  const recordCalculation = calculationCounter(panel, id);
   const def = CALCULATORS[id];
   const form = $<HTMLFormElement>('.calc__form', panel)!;
   const model = $<HTMLSelectElement>('[data-calc-equipment]', panel);
@@ -103,6 +105,7 @@ function initPanel(panel: HTMLElement, equipment: Equipment[]) {
     const specs = e && text($(`[data-calc-facts-src] [data-i="${equipment.indexOf(e)}"]`, panel));
     showCard(panel, e && { ...e, group: chosen() ? e.group : 'Пример из каталога · ' + e.group, specs: specs || '' });
     showState();
+    recordCalculation(result.ok);
   }
 
   /** Модель из каталога: её паспортные значения в поля; удельный расход печи — для выбранного сплава. */

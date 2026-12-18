@@ -1,4 +1,5 @@
 import { arrangeCooling } from './cooling-view';
+import { calculationCounter } from './calculation-counter';
 import { toolNavigation } from './tool-navigation';
 import { balance, selector, type Equipment } from '@mtpk/content-kit/cooling';
 import { coolingWorkbook } from './cooling-workbook';
@@ -12,6 +13,7 @@ type Control = HTMLInputElement & {
   close(): void;
 };
 export function initCooling(host: HTMLElement) {
+  const recordCalculation = calculationCounter(host, 'cooling', '[data-fluid], [data-equipment]');
   const navigation = toolNavigation(host);
   const { fmt, show } = balance;
   const engines: Record<string, ReturnType<typeof selector>> = { tower: selector('tower'), chiller: selector('chiller') };
@@ -655,7 +657,9 @@ export function initCooling(host: HTMLElement) {
       $('#mobileJump').hidden = false;
       text('#error', '');
       current = r;
+      recordCalculation(true);
     } catch (err: any) {
+      recordCalculation(false);
       if (err.key && B.adv.includes(err.key) && !engineering) {
         engineering = true;
         render();

@@ -1,4 +1,5 @@
 import * as E from '@mtpk/content-kit/metal';
+import { calculationCounter } from './calculation-counter';
 import type { Dimensions, MetalData, MetalGrade, ElementRange, Profile, Process, Sortament } from '@mtpk/content-kit/metal';
 
 type LineItem = {
@@ -38,6 +39,7 @@ function resource(name: string) {
 }
 
 export async function initMetal(host: HTMLElement) {
+  const recordCalculation = calculationCounter(host, 'metal', '[data-material], [data-shape], [data-basis], #use-grade, [data-norm]');
   const status = host.querySelector<HTMLElement>('[data-metal-status]')!;
   try {
     await Promise.all([resource('materials'), resource('sortament'), resource('viewer').catch(() => undefined)]);
@@ -354,6 +356,7 @@ export async function initMetal(host: HTMLElement) {
       $('#model3d').hidden = true;
       $('#modelstatus').textContent = 'Модель появится после исправления исходных данных.';
     }
+    recordCalculation(result !== null);
   }
   function chemText(c: ElementRange) {
     if (c.mode === 'wall') return 'Зависит от толщины стенки';

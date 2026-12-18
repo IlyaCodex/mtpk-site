@@ -11,6 +11,8 @@ import { db } from '@/lib/db';
 import { env } from '@/lib/env';
 import { CAMPAIGN_STATUS, pct, type MailingSummary } from '@/lib/mailing';
 import { serviceBase, serviceJson, type Service } from '@/lib/services';
+import type { DailyCount } from '@/lib/calculator-stats';
+import { CalculatorStats } from './CalculatorStats';
 
 type ContentStats = {
   pages: number;
@@ -165,7 +167,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const user = await requireUser();
   const sp = await searchParams;
   const days = PERIODS.find((d) => String(d) === sp.days) ?? 30;
-  const [content, templates, home, leads, search, recent, media, services, mailing] = await Promise.all([
+  const [content, templates, home, leads, search, recent, media, services, mailing, calculations] = await Promise.all([
     can(user, 'content') ? safe(serviceJson<ContentStats>('content', 'stats', { user })) : null,
     can(user, 'content') ? safe(serviceJson<{ template: string; count: number }[]>('content', 'pages/templates', { user })) : null,
     can(user, 'content') ? safe(serviceJson<{ items: { id: number }[] }>('content', 'pages?template=home&limit=1', { user })) : null,
@@ -182,6 +184,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       : null,
     Promise.all(SERVICES.map(async (s) => ({ ...s, ...(await health(s.id)) }))),
     can(user, 'mailing') ? safe(serviceJson<MailingSummary>('mailing', 'summary', { user })) : null,
+    can(user, 'leads') ? safe(db().$queryRaw<DailyCount[]>`
+      SELECT to_char(day, 'YYYY-MM-DD') AS day, calculator, count
+      FROM leads.calculator_counts ORDER BY day`) : null,
   ]);
   const count = (...t: string[]) => t.reduce((s, x) => s + (templates?.find((r) => r.template === x)?.count ?? 0), 0);
   const today = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ });
@@ -306,6 +311,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           />
         )}
       </div>
+
+      {can(user, 'leads') && (
+        <Panel title="Расчёты в калькуляторах">
+          {calculations ? <CalculatorStats rows={calculations} today={dayKey(new Date())} /> :
+            <p className="text-sm text-slate-500">Статистика расчётов временно недоступна.</p>}
+        </Panel>
+      )}
 
       {leads && (
         <div className="grid gap-6 xl:grid-cols-3">

@@ -354,6 +354,17 @@ model Lead {
   @@schema("leads")
 }
 
+/// Один счётчик на инструмент и календарный день Екатеринбурга.
+model CalculatorCount {
+  day        DateTime @db.Date
+  calculator String
+  count      Int      @default(0)
+
+  @@id([day, calculator])
+  @@map("calculator_counts")
+  @@schema("leads")
+}
+
 /// Отброшенная попытка отправки (honeypot, слишком быстрое заполнение).
 model LeadReject {
   id        Int      @id @default(autoincrement())

@@ -74,6 +74,7 @@ const nextConfig: NextConfig = {
         { source: '/data/:file(stock\\.json|compare-index\\.json|compare-sections\\.json)', destination: `${CONTENT}/v1/data/:file` },
         { source: '/api/send.php', destination: `${LEADS}/api/send.php` },
         { source: '/api/leads', destination: `${LEADS}/api/leads` },
+        { source: '/api/calculations', destination: `${LEADS}/api/calculations` },
         { source: '/api/search', destination: `${SEARCH}/api/search` },
         // ссылки из писем рассылок: переходы, открытия, отписка (сервис рассылок)
         { source: '/r/:path*', destination: `${MAILING}/r/:path*` },

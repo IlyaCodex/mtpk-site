@@ -1,5 +1,6 @@
 /** В файл попадают только разметка калькулятора, его стили, модуль и выбранные параметры. */
 import { Cable } from '@mtpk/content-kit/cable';
+import { calculationCounter } from './calculation-counter';
 declare const __CABLE_SCRIPT__: string;
 declare const __CABLE_SHEET__: string;
 
@@ -13,6 +14,7 @@ type Control = HTMLInputElement & {
   params: HTMLDivElement;
 };
 export function initCable(host: HTMLElement) {
+  const recordCalculation = calculationCounter(host, 'cable');
   const $ = (id: string) => host.querySelector<Control>('#' + id)!;
   const all = (s: string, root: ParentNode = host) => [...root.querySelectorAll<Control>(s)];
   const put = (id: string, value: any) => {
@@ -644,6 +646,7 @@ export function initCable(host: HTMLElement) {
     $('add').disabled = !value || rows().length >= 12;
     $('add').title = rows().length >= 12 ? 'До 12 дополнительных вариантов' : 'Добавить сечение для сравнения';
     for (const id of ['save', 'csv', 'print']) $(id).disabled = !latest;
+    recordCalculation(Boolean(latest));
   }
 
   let metalItems: any[] = [],

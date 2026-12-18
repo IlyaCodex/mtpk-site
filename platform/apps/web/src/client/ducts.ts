@@ -1,6 +1,7 @@
 /** Конструктор, трёхмерная схема и формы пакета «Воздуховоды». */
 import { Engine, lineLabel, profileName, directions, NET_MAX, NET_ENDS, NET_DEPTH, routeValidate, netBuild, netSolve } from '@mtpk/content-kit/ducts';
 import { toolNavigation } from './tool-navigation';
+import { calculationCounter } from './calculation-counter';
 /* Ортографическая проекция с буфером глубины. Работает также без WebGL. */
 function DuctViewer(canvas: HTMLCanvasElement, compact = false) {
   const pi = Math.PI,
@@ -389,6 +390,7 @@ type Control = HTMLInputElement & {
 };
 type Fields = Record<string, any>;
 export function initDucts(host: HTMLElement) {
+  const recordCalculation = calculationCounter(host, 'ducts', '#sRound, #sRect, #sCompare button, #airPick');
   const navigation = toolNavigation(host);
   const pageRoot = host;
   const $ = (s: string) => host.querySelector<Control>(s)!,
@@ -3429,6 +3431,7 @@ export function initDucts(host: HTMLElement) {
       return x;
     }
     function onState(ok: any) {
+      recordCalculation(Boolean(ok));
       for (const e of ['summary', 'diff', 'graph', 'call']) hide(e, !ok);
       hide('err', ok);
       hide('limitmsg', true);
@@ -4400,18 +4403,22 @@ export function initDucts(host: HTMLElement) {
       try {
         if (step === 0) {
           const m: Fields = homeInfo();
+          recordCalculation(Boolean(m.total));
           out.innerHTML = '<b>' + (m.total ? f(m.total, 5) + ' м³/ч на квартиру' : 'Продолжите расчёт по площадям комнат') + '</b>' + m.why;
         } else if (step === 1) {
           const x = getRooms();
+          recordCalculation(true);
           x.list.forEach((r) => ($('#rpQ' + r.i).textContent = f(r.q, 5) + ' м³/ч'));
           out.innerHTML = '<b>Всего ' + f(x.total, 5) + ' м³/ч</b>Распределили всех жильцов.' + unused(x);
         } else {
           const x = calculate(),
             a = x.sections[0];
+          recordCalculation(true);
           out.innerHTML =
             '<b>На входе Ø' + f(a.d) + ' мм · ' + f(a.speed) + ' м/с</b>Суммарная длина прямых участков ' + f(x.model.len, 3) + ' м.' + unused(x);
         }
       } catch (err: any) {
+        recordCalculation(false);
         if (step === 1) index().forEach((r) => ($('#rpQ' + r.i).textContent = '—'));
         if (blocked || step === 1 || step === 2) out.classList.add('rpWarn');
         out.textContent = blocked || (step === 0 && !value(err.field || '') ? 'Заполните поля, чтобы рассчитать подачу воздуха.' : err.message);
@@ -5359,8 +5366,10 @@ export function initDucts(host: HTMLElement) {
       try {
         p = plan();
         box.innerHTML = balance(p, supply());
+        recordCalculation(true);
         while (box.children.length > 1) under.appendChild(box.children[1]);
       } catch (e: any) {
+        recordCalculation(false);
         box.innerHTML =
           '<div class="exBox ' + (size(data) ? 'warn' : 'help') + '">' + (p ? '<b>Вытяжка ' + flow(p.q) + '</b> · ' : '') + esc(e.message) + '</div>';
       }
@@ -5464,7 +5473,9 @@ export function initDucts(host: HTMLElement) {
       let sys: any;
       try {
         sys = makeSystem(g);
+        recordCalculation(true);
       } catch (e: any) {
+        recordCalculation(false);
         box.innerHTML = '<div class="exBox warn">' + esc(e.message) + '</div>';
         mount.hidden = true;
         model = null;
@@ -5585,6 +5596,7 @@ export function initDucts(host: HTMLElement) {
         const g = makeSystem(group()),
           x = pressure(g);
         if (x.error) throw Error(x.error);
+        recordCalculation(true);
         el.innerHTML =
           '<div class="exBox even"><b>Расчётное полное давление · ' +
           f(x.total) +
@@ -5634,6 +5646,7 @@ export function initDucts(host: HTMLElement) {
             .join('') +
           '</details>';
       } catch (e: any) {
+        recordCalculation(false);
         el.innerHTML = '<div class="exBox warn"><b>Давление пока не рассчитано</b><p>' + esc(e.message) + '</p></div>';
       }
     }
@@ -6253,6 +6266,7 @@ export function initDucts(host: HTMLElement) {
         set('sTransfer', 'Проверьте введённые значения для переноса.');
       }
       id('engineer').disabled = !params;
+      recordCalculation(Boolean(params));
       jumpTitle.textContent = want ? 'Диаметр' : 'Скорость в канале';
       jumpValue.textContent = id('sValue').textContent;
       jump.hidden = !params;
@@ -6263,6 +6277,7 @@ export function initDucts(host: HTMLElement) {
     const airFmt = (x: any) => fmt(x, 14),
       cleanFlow = (x: any) => Number(x.toPrecision(15));
     function rooms() {
+      recordCalculation(false);
       const t = id('roomKind').value,
         f = t === 'flat',
         house = t === 'house',
@@ -6285,6 +6300,7 @@ export function initDucts(host: HTMLElement) {
       for (const i of id('freshAir').querySelectorAll('input')) i.removeAttribute('aria-invalid');
       const freshTitle = 'Необходимый приток свежего воздуха';
       const answer = (title: string, rate: any, details: any, kind = 'fresh') => {
+        recordCalculation(true);
         const x = cleanFlow(rate),
           rounded = x >= 10 && x !== Math.round(x),
           summary = rounded ? 'около ' + airFmt(Math.round(x)) : airFmt(x);
@@ -6495,6 +6511,7 @@ export function initDucts(host: HTMLElement) {
       id(size ? 'needSize' : 'checkSize').focus({ preventScroll: true });
     };
     function heat() {
+      recordCalculation(false);
       const out = id('heatOut');
       for (const i of id('heat').querySelectorAll('input')) i.removeAttribute('aria-invalid');
       try {
@@ -6503,6 +6520,7 @@ export function initDucts(host: HTMLElement) {
           b = number('tempOut', -100, 100, 'температуру снаружи в °C'),
           h = id('hours').value.trim() === '' ? null : number('hours', 0, 1e6, 'время в часах'),
           w = 0.335 * q * Math.max(0, a - b);
+        recordCalculation(true);
         out.innerHTML =
           '<p>Мощность подогрева</p><strong>≈ ' +
           shortValue(w / 1000, 3) +
@@ -6892,6 +6910,7 @@ export function initDucts(host: HTMLElement) {
     }
     $$('#add, #link, [data-export="one"], [data-print="one"]').forEach((b: any) => (b.disabled = !calc));
     $('#invalid').hidden = !!calc;
+    recordCalculation(Boolean(calc));
     $('#mobileJump').textContent = calc
       ? calc.main.title + ' · ' + fmt(calc.main.number, calc.main.digits) + ' ' + calc.main.unit + ' ↓'
       : 'Проверьте значения ↑';
