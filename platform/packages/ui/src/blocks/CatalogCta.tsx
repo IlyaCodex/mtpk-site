@@ -1,7 +1,7 @@
 import { CatalogOfferForm } from "../forms/CatalogOfferForm.tsx";
 // Блок «Каталог / запрос КП» (маркер catalog-cta) — общая секция сайта.
 // Разметка совпадает с прежней вёрсткой сайта до пробела: пробелы между тегами влияют на отрисовку inline-элементов.
-export function CatalogCta() {
+export function CatalogCta({ requestAnchor }: { requestAnchor?: string } = {}) {
   return (
     <>
     <section className="catalog-cta" aria-label="Подготовим лучшее предложение">
@@ -22,7 +22,11 @@ export function CatalogCta() {
             {" "}
           </div>
           {" "}
-          <CatalogOfferForm />
+          {requestAnchor ? (
+            <a className="request-jump" href={'#' + requestAnchor} data-request-mode="offer" data-source="Каталог · Лучшее предложение">
+              Сравнить предложение <span aria-hidden="true">↘</span>
+            </a>
+          ) : <CatalogOfferForm />}
           {" "}
         </div>
         {" "}

@@ -2,7 +2,7 @@ import type { GetStaticPaths, GetStaticProps } from 'next';
 import { heroPreload } from '@mtpk/content-kit/hero-css';
 import { activeNavFor } from '@mtpk/content-kit/page-meta';
 import { activeHoliday, nextHolidayChange, snowWindow, type Block } from '@mtpk/content-model';
-import { Blocks, buildRenderContext, holidayImageHints, preloadHints } from '@mtpk/ui';
+import { Blocks, buildRenderContext, FOUNDRY_COVER, holidayImageHints, preloadHints } from '@mtpk/ui';
 import { CookieConsent } from '@/components/CookieConsent';
 import { SiteSnow } from '@/components/SiteSnow';
 import { Viewport } from '@/components/Viewport';
@@ -37,10 +37,12 @@ export const getStaticProps: GetStaticProps<SitePageProps> = async ({ params }) 
   const blocks = page.blocks as Block[];
   // главная в дни праздника — праздничная обложка (раздел «Праздники»): баннер предзагружается вместо фото обложки
   const now = Date.now();
-  const holiday = home && blocks.some((b) => b.type === 'homeHero') ? activeHoliday(holidays, now) : null;
-  // фото обложки (фон из CSS) — предзагрузка теми же адресами, что выберет CSS: узким экранам копия 828 px (hero-css.ts)
-  const hero = holiday ? null : await heroImage(blocks, page.cssTemplates, page.externalStyles);
-  const preload = holiday ? holidayImageHints(holiday.image) : !hero && page.preloadImage ? preloadHints(page.preloadImage, blocks) : null;
+  const hasFilm = home && blocks.some((b) => b.type === 'homeHero');
+  const holiday = hasFilm ? activeHoliday(holidays, now) : null;
+  // Сначала только один адаптивный постер. Видео запускается после появления обложки в видимой области.
+  const hero = hasFilm ? null : await heroImage(blocks, page.cssTemplates, page.externalStyles);
+  const preload = holiday ? holidayImageHints(holiday.image) : hasFilm ? FOUNDRY_COVER
+    : !hero && page.preloadImage ? preloadHints(page.preloadImage, blocks) : null;
   // перегенерировать к ближайшей смене праздника (основной сигнал — от контент-сервиса в ту же минуту)
   const change = home ? nextHolidayChange(holidays, now) : null;
   const revalidate = change ? Math.min(3600, Math.max(15, Math.ceil((change - now) / 1000) + 5)) : 3600;

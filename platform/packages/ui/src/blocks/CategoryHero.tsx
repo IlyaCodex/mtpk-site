@@ -7,13 +7,19 @@ import { ExpressForm } from '../forms/ExpressForm.tsx';
 type QuickCard = NonNullable<CategoryHeroBlock['quickCard']>;
 
 /** Карточка «Экспресс-заявка»: телефон + согласие, перезвон за 10 минут. */
-function QuickLeadCard({ card }: { card: QuickCard }) {
+export function QuickLeadCard({ card, requestAnchor }: { card: QuickCard; requestAnchor?: string }) {
   return (
     <div className="hero-quick-card" id={card.id}>
       <Inline as="div" className="hero-quick-card__badge" html={card.badge} />
       <Inline as="h2" className="hero-quick-card__title" html={card.title} />
       <Inline as="p" className="hero-quick-card__subtitle" html={card.subtitle} />
-      <ExpressForm formName={card.formName} buttonLabel={card.buttonLabel} consent={card.consent} phoneLabel={card.phoneLabel} />
+      {requestAnchor ? (
+        <a className="request-jump" href={'#' + requestAnchor} data-request-mode="call" data-source={card.formName}>
+          Заказать звонок <span aria-hidden="true">↘</span>
+        </a>
+      ) : (
+        <ExpressForm formName={card.formName} buttonLabel={card.buttonLabel} consent={card.consent} phoneLabel={card.phoneLabel} />
+      )}
     </div>
   );
 }
@@ -22,7 +28,7 @@ function QuickLeadCard({ card }: { card: QuickCard }) {
  * Обложка раздела или категории каталога: фото-фон, крошки, заголовок,
  * кнопки и карточка экспресс-заявки справа.
  */
-export function CategoryHero({ block }: { block: CategoryHeroBlock }) {
+export function CategoryHero({ block, requestAnchor }: { block: CategoryHeroBlock; requestAnchor?: string }) {
   const body = (
     <div className="cat-hero__body">
       {block.eyebrow !== undefined && <Inline as={block.eyebrowTag} className="cat-hero__eyebrow" html={block.eyebrow} />}
@@ -50,7 +56,7 @@ export function CategoryHero({ block }: { block: CategoryHeroBlock }) {
           <div className="cat-hero__grid">
             {body}
             <div className="cat-hero__aside">
-              <QuickLeadCard card={block.quickCard} />
+              <QuickLeadCard card={block.quickCard} requestAnchor={requestAnchor} />
             </div>
           </div>
         ) : (

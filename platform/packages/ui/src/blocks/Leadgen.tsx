@@ -1,4 +1,4 @@
-import type { LeadgenBlock } from "@mtpk/content-model";
+import type { HomeHeroBlock, LeadgenBlock } from "@mtpk/content-model";
 import { Fragment } from "react";
 import { RequestForm } from "../forms/RequestForm.tsx";
 import { extra, Inline } from "../primitives/Html.tsx";
@@ -25,7 +25,9 @@ const DEFAULTS: Required<Pick<LeadgenBlock, "eyebrow" | "title" | "lead" | "item
   },
 };
 
-export function Leadgen({ block = { type: "leadgen" } }: { block?: LeadgenBlock }) {
+type LeadgenProps = { block?: LeadgenBlock; unified?: boolean; quickCard?: HomeHeroBlock['quickCard'] };
+
+export function Leadgen({ block = { type: "leadgen" }, unified, quickCard }: LeadgenProps) {
   const items = block.items ?? DEFAULTS.items;
   const form = block.form ?? DEFAULTS.form;
   // id полей формы — от якоря секции: у второй формы на странице они свои
@@ -65,10 +67,20 @@ export function Leadgen({ block = { type: "leadgen" } }: { block?: LeadgenBlock 
                 {" "}
               </ul>
             ) : null}
+            {quickCard && (
+              <div className="leadgen-call">
+                <Inline as="h2" className="leadgen-call__title" html={quickCard.title} />
+                <Inline as="p" className="leadgen-call__copy" html={quickCard.subtitle} />
+                <a className="request-jump" href={'#' + anchor} data-request-mode="call" data-source={quickCard.formName}>
+                  <Inline html={quickCard.badge} /> <span aria-hidden="true">↘</span>
+                </a>
+              </div>
+            )}
             {" "}
           </div>
           {" "}
           <RequestForm
+            unified={unified}
             formName={form.name}
             title={form.title}
             idPrefix={anchor === "leadgen" ? "cat" : anchor}

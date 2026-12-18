@@ -1,4 +1,4 @@
-import { pageHasLeadgen, walkBlocks, type ActiveHoliday, type Block } from '@mtpk/content-model';
+import { pageHasLeadgen, walkBlocks, type ActiveHoliday, type Block, type HomeHeroBlock } from '@mtpk/content-model';
 import type { StockOffer } from '@mtpk/content-kit/stock';
 import { CARD_COVER_PLACE } from './blocks/CatalogCards.tsx';
 import { findImagePlace, imageSources } from './primitives/images-html.ts';
@@ -24,6 +24,9 @@ export interface RenderContext {
   compareSections: string[];
   /** на странице есть блок заявки — второй блок с формой получает свой якорь */
   hasLeadgenBlock: boolean;
+  /** Только блок с полной формой поддерживает переключение сценариев. Одноимённого якоря недостаточно. */
+  requestAnchor?: string;
+  homeQuickCard?: HomeHeroBlock['quickCard'];
   /** сколько кадров у просмотра фото на весь экран (считается по странице) */
   lightboxTotal?: number;
   /** первые картинки страницы: грузятся сразу, не лениво (могут быть на первом экране) */
@@ -103,11 +106,15 @@ export function buildRenderContext(
   holiday: ActiveHoliday | null = null,
 ): RenderContext {
   const frames = countLightboxFrames(blocks);
+  const request = Array.from(walkBlocks(blocks)).find((b) => b.type === 'leadgen');
+  const homeHero = blocks.find((b) => b.type === 'homeHero');
   return {
     path,
     stock: site.stock,
     compareSections: site.compareSections,
     hasLeadgenBlock: pageHasLeadgen(blocks),
+    requestAnchor: request ? request.attrs?.id ?? 'leadgen' : undefined,
+    homeQuickCard: homeHero?.quickCard,
     lightboxTotal: frames || undefined,
     eagerImages: firstImages(blocks),
     holiday,

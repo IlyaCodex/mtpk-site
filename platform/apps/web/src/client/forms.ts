@@ -2,6 +2,7 @@ import { appendAnalytics, getMarketing, reachGoal, refreshYmClientId } from '@mt
 import { clearQuoteItems, getQuoteItems, mergeTaskText, subscribeQuote } from '@mtpk/ui/browser/quote-store';
 import { $, $$ } from './dom';
 import { inductionGoal } from './consent';
+import { initRequestModes } from './request-modes';
 
 /**
  * Формы заявок: все формы с data-form (и старые .js-lead-form из блоков
@@ -95,8 +96,9 @@ function initForm(form: HTMLFormElement, index: number): void {
   const ts = $<HTMLInputElement>('.js-form-ts', form);
   if (ts) ts.value = String(Date.now());
   const src = $<HTMLInputElement>('.js-form-source', form);
-  const formName = form.getAttribute('data-form') ?? '';
-  if (src && !src.value) src.value = `${formName ? `${formName} · ` : ''}${location.pathname}`;
+  const initialName = form.dataset.form;
+  if (src && !src.value) src.value = `${initialName ? `${initialName} · ` : ''}${location.pathname}`;
+  if (form.dataset.requestForm !== undefined) initRequestModes(form);
 
   // «Запросить цену»: накопленные позиции — в поле «Задача»
   const task = $<HTMLTextAreaElement>('textarea[name="task"]', form);
@@ -128,8 +130,9 @@ function initForm(form: HTMLFormElement, index: number): void {
     phone?.removeAttribute('aria-invalid');
 
     const fd = new FormData(form);
-    const fromInduction = task?.dataset.induction === '1' && !!task.value.trim();
-    const file = files.file();
+    const fromInduction = form.dataset.requestForm !== 'call' && task?.dataset.induction === '1' && !!task.value.trim();
+    const formName = form.dataset.form ?? '';
+    const file = form.dataset.requestForm === 'call' ? undefined : files.file();
     let fp = ['phone', 'name', 'email', 'task', 'message', 'part', 'model', 'quantity', 'source', 'consent'].map((k) => String(fd.get(k) ?? '')).join('\n');
     if (file) fp += `\n${file.name}:${file.size}:${file.lastModified}`;
     // повтор той же заявки — тот же request_id: сервис не создаст дубль
@@ -170,7 +173,7 @@ function initForm(form: HTMLFormElement, index: number): void {
           if (fromInduction) inductionGoal('induction_lead');
           goalFor = requestId;
         }
-        clearQuoteItems();
+        if (task && !task.disabled) clearQuoteItems();
         if (data.delivery === 'queued') {
           // доставка в CRM ещё не подтверждена — остаёмся на странице
           return showStatus(status, 'success', data.message);

@@ -84,7 +84,7 @@ export function Drawer({ settings }: { settings: SiteSettings }) {
                 <span className="nav-drawer__icon" aria-hidden="true">
                   <MenuIcon paths={item.icon} />
                 </span>
-                <span className="nav-drawer__text">{item.label}</span>
+                <span className="nav-drawer__text">{item.href === '/kalkulyatory/' ? 'Литейный калькулятор' : item.label}</span>
               </a>
             </li>
           ),

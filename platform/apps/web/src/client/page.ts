@@ -1,12 +1,13 @@
 import { maskPhone } from '@mtpk/ui/browser/phone';
 import { addQuoteItem } from '@mtpk/ui/browser/quote-store';
 import { $, $$, delegate, reducedMotion } from './dom';
+import { chooseRequest } from './request-modes';
 
 /** Формы заявок: у всех есть data-form (у старых из «HTML как есть» — ещё и .js-lead-form). */
 const LEAD_FORM = 'form[data-form], form.js-lead-form';
 
 function headerOffset(): number {
-  return ($('.header-shell')?.offsetHeight ?? 0) + 16;
+  return ($('.header-shell--compact .header')?.offsetHeight ?? $('.header-shell')?.offsetHeight ?? 0) + 16;
 }
 
 function formIn(section: Element | null): HTMLFormElement | null {
@@ -19,12 +20,13 @@ function formIn(section: Element | null): HTMLFormElement | null {
  * вводный текст, и форма уезжала бы за край экрана). Поправка на липкую шапку,
  * фокус на первое поле. true — форма найдена.
  */
-export function scrollToForm(section: Element | null): boolean {
+export function scrollToForm(section: Element | null, link?: HTMLElement): boolean {
   const form = formIn(section);
   if (!form) return false;
+  chooseRequest(form, link);
   const y = form.getBoundingClientRect().top + window.scrollY - headerOffset();
   window.scrollTo({ top: Math.max(0, y), behavior: reducedMotion() ? 'instant' : 'smooth' });
-  $<HTMLElement>('input:not([type="hidden"]):not([aria-hidden="true"]),textarea,select,button', form)?.focus({ preventScroll: true });
+  $<HTMLElement>('input:enabled:not([type="hidden"]):not([aria-hidden="true"]),textarea:enabled,select:enabled,button[type="submit"]', form)?.focus({ preventScroll: true });
   return true;
 }
 
@@ -102,7 +104,7 @@ export function initPage(): void {
     if (href.length < 2) return;
     const section = document.getElementById(href.slice(1));
     if (!section || !formIn(section)) return;
-    if (scrollToForm(section)) {
+    if (scrollToForm(section, a)) {
       e.preventDefault();
       history.replaceState(null, '', href);
     }

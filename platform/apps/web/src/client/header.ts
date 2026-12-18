@@ -9,14 +9,28 @@ function stickyHeader(): void {
   const shell = $('.header-shell');
   if (!shell) return;
   const root = document.documentElement;
-  const measure = () => root.style.setProperty('--site-header-h', `${Math.round(shell.getBoundingClientRect().height)}px`);
+  let last = -1;
+  let fold = 0;
+  const measure = () => {
+    const box = shell.getBoundingClientRect();
+    fold = $('.header-top', shell)?.offsetHeight ?? 0;
+    const height = Math.round(Math.min(box.height, box.bottom));
+    if (height === last) return;
+    last = height;
+    root.style.setProperty('--site-header-h', `${height}px`);
+  };
   measure();
   if ('ResizeObserver' in window) new ResizeObserver(measure).observe(shell);
   let queued = false;
+  let folded = false;
   const update = () => {
     shell.classList.toggle('is-scrolled', window.scrollY > 8);
+    if (!folded || window.scrollY <= fold) measure();
+    folded = window.scrollY > fold;
     queued = false;
   };
+  shell.addEventListener('focusin', measure);
+  shell.addEventListener('focusout', () => requestAnimationFrame(measure));
   window.addEventListener(
     'scroll',
     () => {

@@ -96,6 +96,8 @@ const nextConfig: NextConfig = {
       { source: '/css/:path*', headers: cache('public, max-age=604800') },
       // клиентские модули: имя файла содержит хеш содержимого — кеш навсегда
       { source: '/assets/:path*', headers: cache('public, max-age=31536000, immutable') },
+      // У видеоряда и постеров общая версия в названии папки.
+      { source: '/motion/foundry-v1/:path*', headers: cache('public, max-age=2592000') },
       { source: '/js/:path*', headers: cache('public, max-age=604800') },
       // карта проектов на главной: скрипт и точки подгружает блок «Скрипт» страницы — адрес без версии сборки
       // (у точек версии нет вовсе), поэтому браузер сверяет их с сервером не реже раза в 5 минут (ETag → 304):

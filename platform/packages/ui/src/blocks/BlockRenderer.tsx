@@ -51,12 +51,14 @@ export function BlockView({ block, ctx }: { block: Block; ctx: RenderContext }) 
       return <ScriptLink block={block} />;
     case 'container':
       return <Container block={block} render={(children) => <Blocks blocks={children} ctx={ctx} />} />;
-    case 'leadgen':
-      return <Leadgen block={block} />;
+    case 'leadgen': {
+      const primary = (block.attrs?.id ?? 'leadgen') === ctx.requestAnchor;
+      return <Leadgen block={block} unified={primary} quickCard={primary ? ctx.homeQuickCard : undefined} />;
+    }
     case 'bestOffer':
-      return <BestOffer block={block} anchorId={ctx.hasLeadgenBlock ? 'best-offer' : 'leadgen'} />;
+      return <BestOffer block={block} anchorId={ctx.hasLeadgenBlock ? 'best-offer' : 'leadgen'} requestAnchor={ctx.requestAnchor} />;
     case 'catalogCta':
-      return <CatalogCta />;
+      return <CatalogCta requestAnchor={ctx.requestAnchor} />;
     case 'partner':
       return <Partner />;
     case 'adv':
@@ -82,7 +84,7 @@ export function BlockView({ block, ctx }: { block: Block; ctx: RenderContext }) 
     case 'calculators':
       return <Calculators block={block} ctx={ctx} />;
     case 'categoryHero':
-      return <CategoryHero block={block} />;
+      return <CategoryHero block={block} requestAnchor={ctx.requestAnchor} />;
     case 'homeHero':
       return <HomeHero block={block} holiday={ctx.holiday} />;
     case 'faq':

@@ -17,7 +17,6 @@ const GROUPS: [selector: string, variant?: 'zoom' | 'side' | 'unveil' | 'soft'][
   ['.solve-card'],
   ['.solve__foot'],
   ['.foundry__eyebrow, .foundry__title, .foundry__lead'],
-  ['.foundry__art', 'soft'],
   ['.foundry-step'],
   ['.foundry__panel', 'zoom'],
   ['.stock-show__eyebrow, .stock-show__title, .stock-show__lead, .stock-show__bar'],
@@ -47,8 +46,8 @@ const COUNTERS = '.stats .stat__num, .geomap__num';
 /** Фото, которые плывут при прокрутке (переменная --py в стилях). */
 const PARALLAX = '.care__photo img, .upgrade__photo img';
 
-const STEP = 75;
-const MAX_DELAY = 450;
+const STEP = 55;
+const MAX_DELAY = 275;
 
 function countUp(el: HTMLElement): void {
   const node = Array.from(el.childNodes).find((n): n is Text => n instanceof Text && /\d/.test(n.data));
@@ -57,7 +56,7 @@ function countUp(el: HTMLElement): void {
   const [, before, digits, after] = m;
   const to = Number(digits);
   const t0 = performance.now();
-  const dur = 1500;
+  const dur = 1100;
   const tick = (t: number) => {
     const p = Math.min(1, (t - t0) / dur);
     node.data = `${before}${p >= 1 ? to : Math.round(to * (1 - Math.pow(2, -10 * p)))}${after}`;
@@ -71,8 +70,19 @@ export function initReveal(): void {
   const main = document.querySelector('main');
   if (!main?.querySelector(':scope > .hero--home') || reducedMotion() || !('IntersectionObserver' in window)) return;
   const vh = window.innerHeight;
+  // Подготовить узлы схемы до попадания в кадр. При ошибке загрузки
+  // модуля или при сокращённом движении остаётся готовый SVG.
+  const drawing = main.querySelector<HTMLImageElement>('img.foundry__art[src*="/turnkey-scheme.svg"]');
+  if (drawing && main.querySelector(':scope > .hero--motion')) {
+    const near = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      near.disconnect();
+      void import('./foundry-assembly').then((m) => m.initAssembly(drawing)).catch(() => {});
+    }, { rootMargin: '900px 0px' });
+    near.observe(drawing);
+  }
   // уже видное при загрузке — как есть, без мигания
-  const below = (el: Element) => el.getBoundingClientRect().top > vh * 0.92;
+  const below = (el: Element) => el.getBoundingClientRect().top > vh;
 
   const reveal = new IntersectionObserver(
     (entries) => {
@@ -85,7 +95,7 @@ export function initReveal(): void {
         reveal.unobserve(el);
       }
     },
-    { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
+    { rootMargin: '0px 0px 3% 0px', threshold: 0.04 },
   );
   for (const [selector, variant] of GROUPS) {
     for (const el of $$(selector, main)) {
@@ -115,8 +125,9 @@ export function initReveal(): void {
     queued = false;
     for (const img of photos) {
       const r = img.parentElement!.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > vh) continue;
-      const shift = Math.max(-18, Math.min(18, (r.top + r.height / 2 - vh / 2) * -0.05));
+      const height = window.innerHeight;
+      if (r.bottom < 0 || r.top > height) continue;
+      const shift = Math.max(-14, Math.min(14, (r.top + r.height / 2 - height / 2) * -0.035));
       img.style.setProperty('--py', `${shift.toFixed(1)}px`);
     }
   };

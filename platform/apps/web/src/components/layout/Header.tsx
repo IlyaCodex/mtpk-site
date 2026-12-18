@@ -1,48 +1,65 @@
 import { Fragment } from 'react';
 import type { NavItem, SiteSettings } from '@mtpk/content-model';
 import { ContactLink } from './ContactLink';
-import { QuickCallForm } from '@mtpk/ui';
 import { ClockIcon, MAIL_SVG, MaxLogo, MenuIcon, SearchIcon, TelegramLogo, ThemeIcons } from './icons';
 import { HEADER_LOGO, Logo } from './Logo';
 
 /**
  * Шапка сайта — одна на все страницы, включая статьи Практикума: строка контактов, логотип,
  * главное меню с мегаменю, поиск, переключатель светлой и тёмной темы, мобильное меню и
- * экспресс-звонок. Контакты и пункты меню — из настроек сайта (админка «Шапка, меню, контакты»).
+ * ссылка на обратный звонок. Контакты и пункты меню — из настроек сайта.
  */
 export function Header({ settings, activeNav }: { settings: SiteSettings; activeNav?: string }) {
   const { contacts } = settings;
+  const utility = (item: NavItem) => item.href === '/praktikum/' || item.href === '/kalkulyatory/';
   return (
     // класс is-scrolled при прокрутке ставит клиентский модуль (header.ts)
-    <div className="header-shell">
+    <div className="header-shell header-shell--compact">
       <div className="header-top">
         <div className="container header-top__inner">
           <span className="contact-hours" aria-label="Режим работы">
             <ClockIcon />
             {contacts.hours}
           </span>
-          {contacts.phones.map((phone) => (
-            <Fragment key={phone.href}>
-              <span className="contact-sep" />
-              <ContactLink
-                href={phone.href}
-                className={phone.local ? 'contact-link contact-link--phone contact-link--phone-local' : 'contact-link contact-link--phone'}
-                aria-label={phone.label}
-                text={phone.text}
-              />
-            </Fragment>
-          ))}
-          <span className="contact-sep" />
-          <ContactLink href={`mailto:${contacts.email}`} className="contact-link" aria-label="Написать на email" icon={MAIL_SVG} text={contacts.email} />
-          <span className="contact-sep" />
-          <div className="messengers" aria-label="Связь в мессенджерах">
-            <a href={contacts.telegram} className="msg-icon" aria-label="Написать в Telegram" title="Telegram">
-              <TelegramLogo />
-            </a>
-            <a href={contacts.max} className="msg-icon" aria-label="Написать в MAX" title="MAX">
-              <MaxLogo id="maxGrad-header" size={240} />
-            </a>
+          <div className="header-contacts">
+            {contacts.phones.map((phone) => (
+              <Fragment key={phone.href}>
+                <span className="contact-sep" />
+                <ContactLink
+                  href={phone.href}
+                  className={phone.local ? 'contact-link contact-link--phone contact-link--phone-local' : 'contact-link contact-link--phone'}
+                  aria-label={phone.label}
+                  text={phone.text}
+                />
+              </Fragment>
+            ))}
+            <span className="contact-sep" />
+            <ContactLink href={`mailto:${contacts.email}`} className="contact-link" aria-label="Написать на email" icon={MAIL_SVG} text={contacts.email} />
+            <span className="contact-sep" />
+            <div className="messengers" aria-label="Связь в мессенджерах">
+              <a href={contacts.telegram} className="msg-icon" aria-label="Написать в Telegram" title="Telegram">
+                <TelegramLogo />
+              </a>
+              <a href={contacts.max} className="msg-icon" aria-label="Написать в MAX" title="MAX">
+                <MaxLogo id="maxGrad-header" size={240} />
+              </a>
+            </div>
           </div>
+          <nav className="header-tools" aria-label="Полезные материалы">
+            {settings.nav.filter(utility).map((item) => {
+              const calc = item.href === '/kalkulyatory/';
+              const label = calc ? 'Литейный калькулятор' : item.label;
+              return (
+                <a key={item.key} href={item.href} title={label} aria-current={item.key === activeNav ? 'page' : undefined}>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    {calc ? <path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm2 5h8M8 11h.1m3.9 0h.1m3.9 0h.1M8 15h.1m3.9 0h.1m3.9 0v3M8 18h.1m3.9 0h.1" /> :
+                      <path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2Zm0 0v15" />}
+                  </svg>
+                  {label}
+                </a>
+              );
+            })}
+          </nav>
         </div>
       </div>
 
@@ -59,7 +76,7 @@ export function Header({ settings, activeNav }: { settings: SiteSettings; active
             />
           </a>
           <nav className="nav" aria-label="Главная навигация">
-            {settings.nav.map((item) => (
+            {settings.nav.filter((item) => !utility(item)).map((item) => (
               <NavEntry key={item.key} item={item} active={item.key === activeNav} />
             ))}
           </nav>
@@ -71,13 +88,17 @@ export function Header({ settings, activeNav }: { settings: SiteSettings; active
             <button type="button" className="icon-btn theme-toggle" aria-label="Тёмная тема" aria-pressed="false" title="Тёмная тема" data-theme-toggle="">
               <ThemeIcons />
             </button>
-            {/* меню (до 1024 px) — крайним справа: поиск, тема, меню; форма звонка на этих ширинах скрыта */}
+            <a className="header-call" href="/#request-call" data-request-mode="call" data-source="Шапка: быстрый звонок">
+              Заказать звонок
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 16 16 4M5 4h11v11" />
+              </svg>
+            </a>
             <button className="nav-toggle" aria-label="Открыть меню" aria-expanded="false" data-nav-toggle="">
               <span className="nav-toggle__bar" />
               <span className="nav-toggle__bar" />
               <span className="nav-toggle__bar" />
             </button>
-            <QuickCallForm />
           </div>
         </div>
       </header>

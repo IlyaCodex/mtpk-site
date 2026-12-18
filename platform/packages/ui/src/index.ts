@@ -21,6 +21,7 @@ export { Lightbox } from './blocks/Lightbox.tsx';
 export { CatalogList } from './blocks/CatalogList.tsx';
 export { CategoryHero } from './blocks/CategoryHero.tsx';
 export { HomeHero, holidayImageHints } from './blocks/HomeHero.tsx';
+export { FOUNDRY_COVER } from './blocks/FoundryFilm.tsx';
 export { Faq, Stats } from './blocks/Simple.tsx';
 export { Leadgen } from './blocks/Leadgen.tsx';
 export { BestOffer } from './blocks/BestOffer.tsx';

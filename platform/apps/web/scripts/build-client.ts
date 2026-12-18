@@ -3,7 +3,7 @@
  *  - клиентские модули (src/client/*.ts) → public/assets: минифицированные
  *    ES-модули, общий код — в отдельных чанках;
  *  - общие стили → public/assets: два файла по месту в каскаде — core.css
- *    (до стилей страницы) и core-end.css (после них). В коде страниц <style> нет;
+ *    (до стилей страницы) и core-end.css (после них). Сцена ХТС нужна только главной;
  *  - шаблонные стили страниц (public/css/tpl) → public/assets/tpl с хешем.
  *    Цвета в CSS — с переменными тёмной темы (content-kit/src/dark.ts):
  *    светлая тема та же, у тёмной (html[data-theme=dark]) — свои значения;
@@ -86,10 +86,12 @@ const CSS_BUNDLES: Record<string, string[]> = {
     // окно поиска по «лупе» (client/search.ts)
     'src/styles/search.css',
     'src/styles/theme-dark.css',
+    'src/styles/interaction.css',
   ],
+  'foundry-film': ['src/styles/foundry-film.css', 'src/styles/foundry-story.css', 'src/styles/home-catalog.css', 'src/styles/home-sections.css'],
 };
-/** Правила самой тёмной темы — как есть: цвета в них уже тёмные, переменные --dk-… им не нужны. */
-const AS_IS = new Set(['src/styles/theme-dark.css']);
+/** Эти файлы сами учитывают обе темы. Видеоподложка всегда тёмная. */
+const AS_IS = new Set(['src/styles/theme-dark.css', 'src/styles/interaction.css', 'src/styles/foundry-film.css', 'src/styles/foundry-story.css', 'src/styles/home-catalog.css', 'src/styles/home-sections.css']);
 /** Шаблонные стили страниц (на них ссылаются страницы: page.cssTemplates). */
 const TPL_DIR = 'public/css/tpl';
 

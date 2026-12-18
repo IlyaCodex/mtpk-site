@@ -5,5 +5,5 @@
  */
 export const THEME_KEY = 'ui_theme';
 
-/** Скрипт в <head>: выбрана тёмная тема — атрибут на <html> до первой отрисовки. */
-export const THEME_INIT = `try{if(localStorage.getItem('${THEME_KEY}')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}`;
+/** При первом посещении включаем тёмную тему, явный выбор сохраняется. */
+export const THEME_INIT = `try{if(localStorage.getItem('${THEME_KEY}')!=='light')document.documentElement.setAttribute('data-theme','dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}`;

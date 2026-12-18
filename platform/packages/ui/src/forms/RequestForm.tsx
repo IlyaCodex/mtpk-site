@@ -2,6 +2,8 @@ import { ARROW, FILE_ACCEPT } from './constants.ts';
 import { AntiSpamFields, ConsentCheckbox, ConsentText, FileField, FormStatus, LeadForm, PhoneInput, SubmitButton, UploadIcon } from './LeadForm.tsx';
 
 export interface RequestFormProps {
+  /** В основной форме страницы можно оставить только телефон или приложить КП. */
+  unified?: boolean;
   /** Название формы — источник заявки в CRM (data-form). */
   formName: string;
   /** Заголовок над полями. */
@@ -41,6 +43,7 @@ function Label({ id, text, mark }: { id: string; text: string; mark: boolean }) 
  * разделов каталога, «Контактов».
  */
 export function RequestForm({
+  unified,
   formName,
   title,
   idPrefix: p,
@@ -51,9 +54,16 @@ export function RequestForm({
   submit,
 }: RequestFormProps) {
   return (
-    <LeadForm className="form" formName={formName}>
+    <LeadForm className="form" formName={formName} id={unified ? 'request-call' : undefined} data-request-form={unified ? 'project' : undefined}>
       {' '}
       <h3 className="form__title">{title}</h3>
+      {unified && (
+        <div className="request-modes" role="group" aria-label="Цель обращения" hidden>
+          <button type="button" data-mode="project" aria-pressed="true">Подбор</button>
+          <button type="button" data-mode="call" aria-pressed="false">Звонок</button>
+          <button type="button" data-mode="offer" aria-pressed="false">Сравнить КП</button>
+        </div>
+      )}
       {' '}
       <AntiSpamFields spaced />
       {' '}

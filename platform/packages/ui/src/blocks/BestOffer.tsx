@@ -64,7 +64,7 @@ function Item({ icon, label, value, meta, href }: ContactItem) {
  * нет (на него ведут кнопки «Обсудить задачу»), иначе best-offer — чтобы не
  * было двух id=leadgen.
  */
-export function BestOffer({ block = { type: 'bestOffer' }, anchorId = 'leadgen' }: { block?: BestOfferBlock; anchorId?: string }) {
+export function BestOffer({ block = { type: 'bestOffer' }, anchorId = 'leadgen', requestAnchor }: { block?: BestOfferBlock; anchorId?: string; requestAnchor?: string }) {
   const contacts = block.contacts?.length ? block.contacts : CONTACTS;
   const firstPin = contacts.findIndex((c) => c.icon === 'pin');
   const form = block.form ?? { name: 'Лучшее предложение', submit: 'Отправить КП на&nbsp;сравнение', file: 'Прикрепите коммерческое предложение.', fileHint: 'Выберите файл или перетащите его сюда.' };
@@ -92,13 +92,19 @@ export function BestOffer({ block = { type: 'bestOffer' }, anchorId = 'leadgen' 
                 className="bo-panel__lead"
                 dangerouslySetInnerHTML={{ __html: block.lead ?? 'Пришлите предложение другой компании — сравним состав оборудования, комплектацию и&nbsp;стоимость.' }}
               />
-              <ShortForm
-                variant="card"
-                formName={form.name}
-                submit={form.submit}
-                phoneId="bo-card-phone"
-                file={form.file ? { label: form.file, hint: form.fileHint ?? 'Выберите файл или перетащите его сюда.', id: 'bo-card-file' } : null}
-              />
+              {requestAnchor ? (
+                <a className="request-jump" href={'#' + requestAnchor} data-request-mode="offer" data-source={form.name}>
+                  Приложить КП для сравнения <span aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                <ShortForm
+                  variant="card"
+                  formName={form.name}
+                  submit={form.submit}
+                  phoneId="bo-card-phone"
+                  file={form.file ? { label: form.file, hint: form.fileHint ?? 'Выберите файл или перетащите его сюда.', id: 'bo-card-file' } : null}
+                />
+              )}
             </div>
           </div>
         </div>

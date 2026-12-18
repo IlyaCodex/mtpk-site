@@ -41,6 +41,6 @@ export function initTheme(): void {
     }
   });
   window.addEventListener('storage', (e) => {
-    if (e.key === THEME_KEY) apply(e.newValue === 'dark' ? 'dark' : 'light');
+    if (e.key === THEME_KEY) apply(e.newValue === 'light' ? 'light' : 'dark');
   });
 }

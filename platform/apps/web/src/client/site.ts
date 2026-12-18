@@ -10,8 +10,10 @@ import { initCompare } from './compare';
 import { initConsent } from './consent';
 import { ready } from './dom';
 import { initForms } from './forms';
+import { watchIntro } from './foundry-intro';
 import { initHeader } from './header';
-import { initPage } from './page';
+import { initPage, scrollToForm } from './page';
+import { chooseRequest } from './request-modes';
 import { initTheme } from './theme';
 import { initToTop } from './to-top';
 
@@ -19,12 +21,35 @@ ready(() => {
   initHeader();
   initPage();
   initForms();
+  if (location.hash === '#request-call') {
+    const call = document.querySelector<HTMLElement>('.header-call');
+    const form = document.querySelector<HTMLFormElement>('form#request-call');
+    if (call && form) {
+      chooseRequest(form, call);
+      // При переходе с другой страницы браузер сам ставит якорь у верхнего края.
+      // Дожидаемся этого перехода, сохраняя фокус, если посетитель уже начал ввод.
+      const onArrival = () => requestAnimationFrame(() => {
+        if (location.hash !== '#request-call' || document.activeElement !== document.body && document.activeElement !== form) return;
+        if (form.dataset.requestForm === 'call') scrollToForm(form, call);
+      });
+      if (document.readyState === 'complete') onArrival();
+      else window.addEventListener('load', onArrival, { once: true });
+    }
+  }
   initCompare();
   initConsent();
   initToTop();
   initTheme();
   // главная: появление блоков при прокрутке, витрина «Оборудования» (модули грузятся только ей)
   if (document.querySelector('main > .hero--home')) {
+    const film = document.querySelector<HTMLElement>('[data-foundry-film]');
+    if (film) {
+      const intro = watchIntro(film);
+      void import('./foundry-story').then((m) => m.initStory(film, intro)).catch((error) => {
+        intro.stop();
+        throw error;
+      });
+    }
     void import('./reveal').then((m) => m.initReveal());
     void import('./showcase').then((m) => m.initShowcase());
   }
