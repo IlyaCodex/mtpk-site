@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import type { NavItem, SiteSettings } from '@mtpk/content-model';
 import { ContactLink } from './ContactLink';
 import { ClockIcon, MAIL_SVG, MaxLogo, MenuIcon, SearchIcon, TelegramLogo, ThemeIcons } from './icons';
+import { catalogGroups, navigationOrder, utilities } from './navigation';
 import { HEADER_LOGO, Logo } from './Logo';
 
 /**
@@ -11,7 +12,6 @@ import { HEADER_LOGO, Logo } from './Logo';
  */
 export function Header({ settings, activeNav }: { settings: SiteSettings; activeNav?: string }) {
   const { contacts } = settings;
-  const utility = (item: NavItem) => item.href === '/praktikum/' || item.href === '/kalkulyatory/';
   return (
     // класс is-scrolled при прокрутке ставит клиентский модуль (header.ts)
     <div className="header-shell header-shell--compact">
@@ -19,7 +19,9 @@ export function Header({ settings, activeNav }: { settings: SiteSettings; active
         <div className="container header-top__inner">
           <span className="contact-hours" aria-label="Режим работы">
             <ClockIcon />
-            {contacts.hours}
+            {contacts.hours.startsWith('Режим работы ')
+              ? <><span className="contact-hours__prefix">Режим работы</span>{contacts.hours.slice('Режим работы '.length)}</>
+              : contacts.hours}
           </span>
           <div className="header-contacts">
             {contacts.phones.map((phone) => (
@@ -45,21 +47,6 @@ export function Header({ settings, activeNav }: { settings: SiteSettings; active
               </a>
             </div>
           </div>
-          <nav className="header-tools" aria-label="Полезные материалы">
-            {settings.nav.filter(utility).map((item) => {
-              const calc = item.href === '/kalkulyatory/';
-              const label = calc ? 'Литейный калькулятор' : item.label;
-              return (
-                <a key={item.key} href={item.href} title={label} aria-current={item.key === activeNav ? 'page' : undefined}>
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    {calc ? <path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm2 5h8M8 11h.1m3.9 0h.1m3.9 0h.1M8 15h.1m3.9 0h.1m3.9 0v3M8 18h.1m3.9 0h.1" /> :
-                      <path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2Zm0 0v15" />}
-                  </svg>
-                  {label}
-                </a>
-              );
-            })}
-          </nav>
         </div>
       </div>
 
@@ -76,7 +63,7 @@ export function Header({ settings, activeNav }: { settings: SiteSettings; active
             />
           </a>
           <nav className="nav" aria-label="Главная навигация">
-            {settings.nav.filter((item) => !utility(item)).map((item) => (
+            {navigationOrder(settings.nav).map((item) => (
               <NavEntry key={item.key} item={item} active={item.key === activeNav} />
             ))}
           </nav>
@@ -109,6 +96,20 @@ export function Header({ settings, activeNav }: { settings: SiteSettings; active
 /** Пункт главного меню; у «Каталога» и «Услуг» — выпадающее мегаменю. */
 function NavEntry({ item, active }: { item: NavItem; active: boolean }) {
   const className = active ? 'nav__link is-active' : 'nav__link';
+  if (utilities.includes(item.href)) {
+    const calc = item.href === '/kalkulyatory/';
+    return (
+      <div className="nav__item">
+        <a href={item.href} className={className + ' nav__link--tool'} aria-current={active ? 'page' : undefined}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {calc ? <path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm2 5h8M8 11h.1m3.9 0h.1m3.9 0h.1M8 15h.1m3.9 0h.1m3.9 0v3M8 18h.1m3.9 0h.1" /> :
+              <path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2Zm0 0v15" />}
+          </svg>
+          {calc ? 'Инженерные калькуляторы' : item.label}
+        </a>
+      </div>
+    );
+  }
   if (!item.mega) {
     return (
       <div className="nav__item">
@@ -118,7 +119,8 @@ function NavEntry({ item, active }: { item: NavItem; active: boolean }) {
       </div>
     );
   }
-  const { feature, columns } = item.mega;
+  const { feature } = item.mega;
+  const columns = item.href === '/products/' ? catalogGroups(item.mega.columns) : item.mega.columns;
   return (
     <div className="nav__item">
       <a href={item.href} className={className}>

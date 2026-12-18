@@ -1,6 +1,7 @@
 import { DRAWER_ICONS, type NavItem, type SiteSettings } from '@mtpk/content-model';
 import { ContactLink } from './ContactLink';
 import { MenuIcon } from './icons';
+import { catalogGroups, navigationOrder } from './navigation';
 import { HEADER_LOGO, Logo } from './Logo';
 
 type MegaLink = NonNullable<NavItem['mega']>['columns'][number]['links'][number];
@@ -29,7 +30,7 @@ export function Drawer({ settings }: { settings: SiteSettings }) {
       </div>
 
       <ul className="nav-drawer__list">
-        {items.map((item, i) =>
+        {navigationOrder(items).map((item, i) =>
           item.groups ? (
             <li key={i} className="nav-drawer__item nav-drawer__item--acc">
               <button className="nav-drawer__acc" type="button" data-drawer-acc="" aria-expanded="false">
@@ -43,7 +44,8 @@ export function Drawer({ settings }: { settings: SiteSettings }) {
               <div className="nav-drawer__panel">
                 <div className="nav-drawer__panel-inner">
                   <div className="nav-drawer__panel-body">
-                    {item.groups.map((group, g) => (
+                    {(item.all?.href === '/products/' || item.groups.some((group) => group.links.some((link) => link.href.startsWith('/products/')))
+                      ? catalogGroups(item.groups) : item.groups).map((group, g) => (
                       <div key={g} className="nav-drawer__group">
                         {group.label && <div className="nav-drawer__group-label">{group.label}</div>}
                         <ul className="nav-drawer__sublist">
@@ -84,7 +86,7 @@ export function Drawer({ settings }: { settings: SiteSettings }) {
                 <span className="nav-drawer__icon" aria-hidden="true">
                   <MenuIcon paths={item.icon} />
                 </span>
-                <span className="nav-drawer__text">{item.href === '/kalkulyatory/' ? 'Литейный калькулятор' : item.label}</span>
+                <span className="nav-drawer__text">{item.href === '/kalkulyatory/' ? 'Инженерные калькуляторы' : item.label}</span>
               </a>
             </li>
           ),

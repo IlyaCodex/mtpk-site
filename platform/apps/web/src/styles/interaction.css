@@ -16,15 +16,14 @@ html[data-theme=dark] .header-shell--compact { --ui-green: #89d778; }
   height: 100%;
 }
 .header-shell--compact .contact-hours { font-size: 12px; }
-.header-contacts, .header-tools, .header-tools a, .header-call {
+.header-contacts, .header-call {
   display: flex;
   align-items: center;
 }
 .header-contacts { grid-column: 2; gap: clamp(10px, 1.1vw, 18px); }
 .header-contacts .contact-sep:first-child { display: none; }
 .header-contacts .contact-link { min-height: 32px; font-size: 13px; }
-.header-tools { grid-column: 3; justify-self: stretch; justify-content: flex-end; gap: 4px; container: header-tools / inline-size; }
-.header-tools a, .header-call {
+.header-shell--compact .nav__link--tool, .header-call {
   gap: 7px;
   text-decoration: none;
   white-space: nowrap;
@@ -32,19 +31,9 @@ html[data-theme=dark] .header-shell--compact { --ui-green: #89d778; }
   border-radius: 6px;
   transition: background-color .2s, color .2s, border-color .2s;
 }
-.header-tools a {
-  min-height: 31px;
-  padding-inline: 9px;
-  color: var(--text-secondary);
-  font-size: 12.5px;
-}
-.header-tools a:is(:hover, :focus-visible, [aria-current]) {
-  color: var(--ui-green);
-  background: var(--surface-muted);
-}
 body .header-shell--compact .header .header__inner { gap: 14px; }
-.header-shell--compact .nav { gap: clamp(0px,.55vw,8px); }
-.header-shell--compact .nav__link { padding-inline: clamp(6px,.7vw,10px); font-size: 14px; }
+.header-shell--compact .nav { gap: clamp(0px, 1.3vw - 17px, 8px); }
+.header-shell--compact .nav__link { padding-inline: clamp(5px, 1.6vw - 15px, 10px); font-size: 14px; }
 .header-shell--compact .nav__link::after {
   background: var(--ui-green);
   right: 8px;
@@ -58,6 +47,23 @@ body .header-shell--compact .header .header__inner { gap: 14px; }
 }
 .header-shell--compact .nav__link:is(:hover,:focus-visible,.is-active) { color: var(--ui-green); }
 .header-shell--compact .header__actions { gap: 4px; }
+.header-shell--compact .nav .nav__link--tool {
+  padding: 9px 10px;
+  font-weight: 600;
+  color: var(--ui-green);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.header-shell--compact .nav__item:has(.nav__link--tool) { margin-left: 5px; }
+.header-shell--compact .nav .nav__link--tool:is(:hover,:focus-visible,.is-active) {
+  background: color-mix(in srgb, currentColor 17%, transparent);
+}
+.nav-drawer .nav-drawer__link:is([href="/praktikum/"],[href="/kalkulyatory/"]) {
+  color: var(--green-700);
+  font-weight: 600;
+}
+html[data-theme=dark] .nav-drawer .nav-drawer__link:is([href="/praktikum/"],[href="/kalkulyatory/"]) {
+  color: #89d778;
+}
 .header-call {
   min-height: 40px;
   padding-inline: 14px;
@@ -78,60 +84,43 @@ body .header-shell--compact .header .header__inner { gap: 14px; }
 .header-shell--compact.is-scrolled .header__brand { transform: scale(.94); }
 .header-shell--compact.is-scrolled { box-shadow: 0 4px 20px #050e111a; }
 .header-shell--compact .icon-btn { border-radius: 50%; }
-.header-shell--compact :is(.icon-btn, .header-call, .header-tools a) svg,
+.header-shell--compact :is(.icon-btn, .header-call, .nav__link--tool) svg,
 .request-jump > [aria-hidden] { transition: transform .3s cubic-bezier(.22,.75,.12,1); }
 .header-call:is(:hover,:focus-visible) svg, .request-jump:is(:hover,:focus-visible) > [aria-hidden] { transform: translate(2px,-2px); }
 .header-shell--compact .icon-btn:is(:hover,:focus-visible) svg { transform: scale(1.09); }
 .header-shell--compact .theme-toggle:is(:hover,:focus-visible) svg { transform: rotate(28deg); }
-.header-tools a:is(:hover,:focus-visible) svg { transform: translateY(-1px); }
+.nav__link--tool:is(:hover,:focus-visible) svg { transform: translateY(-1px); }
 
-@media (max-width: 1280px) {
+@media (min-width: 1025px) and (max-width: 1439px) {
+  body .header-shell--compact .header .header__inner { gap: 9px; padding-inline: 16px; }
   .header-shell--compact .nav { gap: 0; }
-  .header-shell--compact .nav__link { padding-inline: 7px; font-size: 13px; }
+  .header-shell--compact .nav__link { padding-inline: 6px; font-size: 13px; }
+  .header-shell--compact .nav .nav__link--tool { padding-inline: 7px; gap: 5px; }
   .header-shell--compact .header__actions { gap: 0; }
-  .header-tools a { padding-inline: 6px; font-size: 12px; gap: 5px; }
-  .header-contacts { gap: 10px; }
+  .header-shell--compact .header__brand img { max-height: 34px; }
+  .header-call { padding-inline: 10px; font-size: 13px; gap: 6px; margin-left: 4px; }
 }
-@media (max-width: 1200px) {
+@media (max-width: 1340px) {
+  .header-shell--compact .contact-hours__prefix { display: none; }
+}
+@media (min-width: 1025px) and (max-width: 1290px) {
+  .header-shell--compact .nav__link { padding-inline: 5px; }
+  .header-shell--compact .nav__link--tool svg, .header-call svg { display: none; }
+  .header-shell--compact .icon-btn { width: 36px; }
+}
+@media (min-width: 1025px) and (max-width: 1200px) {
   .header-shell--compact .contact-hours { display: none; }
-  .header-call { padding-inline: 10px; font-size: 12.5px; gap: 6px; margin-left: 4px; }
-  .header-shell--compact .header__brand img { max-height: 32px; }
-  .header-shell--compact .nav__link { padding-inline: 6px; }
-}
-@media (max-width: 1159px) {
   .header-contacts { gap: 8px; }
-  .header-contacts .contact-link { font-size: 12.5px; }
+  .header-call { position: absolute; right: 16px; top: 4px; min-height: 31px; }
+  .header-shell--compact:has(.header-call:focus-visible) { top: 0; }
+  .header-shell--compact .header__brand img { max-height: 30px; }
 }
-/* После подмены телефона или почты оставляем контакты по центру.
-   Сначала освобождаем место за счёт пиктограмм справа. */
-@container header-tools (max-width: 308px) {
-  .header-tools a { padding-inline: 5px; font-size: 12px; gap: 4px; }
-}
-@container header-tools (max-width: 276px) {
-  .header-tools a { font-size: 11.5px; padding-inline: 4px; }
-  .header-tools a svg { display: none; }
-}
-@container header-tools (max-width: 225px) {
-  .header-tools a[href="/praktikum/"] { font-size: 0; gap: 0; padding-inline: 7px; }
-  .header-tools a[href="/praktikum/"] svg { display: block; width: 18px; height: 18px; }
-}
-@container header-tools (max-width: 182px) {
-  .header-tools a { font-size: 0; gap: 0; padding-inline: 7px; }
-  .header-tools a svg { display: block; width: 18px; height: 18px; }
-}
-@supports not (container-type: inline-size) {
-  @media (max-width: 1240px) {
-    .header-tools a { font-size: 0; gap: 0; padding-inline: 9px; }
-    .header-tools a svg { width: 19px; height: 19px; }
-  }
-}
-@media (max-width: 1080px) {
-  .header-shell--compact .nav__link { padding-inline: 5px; font-size: 12.5px; }
-  .header-call svg { display: none; }
+@media (min-width: 1025px) and (max-width: 1080px) {
+  .header-shell--compact .nav__link { padding-inline: 4px; font-size: 12.5px; }
 }
 @media (max-width: 1024px) {
   .header-shell--compact { --strip-h: 38px; }
-  .header-call, .header-tools { display: none; }
+  .header-call, .header-shell--compact .contact-hours { display: none; }
   .header-shell--compact .header__brand img { max-height: 40px; }
   .header-shell--compact .header-contacts { gap: 14px; }
   .header-shell--compact .header__actions { gap: 6px; }

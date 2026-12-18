@@ -4,7 +4,7 @@ import { extra, Inline, RawElement } from '../primitives/Html.tsx';
 import { SectionHead } from '../primitives/common.tsx';
 import { responsiveProps } from '../primitives/images.ts';
 import { enhanceImages, topElements } from '../primitives/images-html.ts';
-import { isMadeInRussia } from '../catalog/rules.ts';
+import { catalogOrder, isMadeInRussia } from '../catalog/rules.ts';
 import { MadeBadge } from './ProductMedia.tsx';
 import { CatalogToolbar, equipmentGroup, homePhoto, htsSection } from './HomeCatalog.tsx';
 
@@ -112,7 +112,8 @@ function After({ html, ctx }: { html: string; ctx: RenderContext }) {
  * прежних сеток: главная, тизер, линейки ЛВМ и ЛГМ.
  */
 export function CatalogCards({ block, ctx }: { block: CatalogCardsBlock; ctx: RenderContext }) {
-  const items = block.items ?? [];
+  const cards = block.items ?? [];
+  const items = ctx.path === '/' && block.design === 'home' && block.source === 'categories' ? catalogOrder(cards) : cards;
   // в новом разделе ещё нет опубликованных карточек — секции нет
   if (!items.length) return null;
   const eager = ctx.eagerImages ?? [];

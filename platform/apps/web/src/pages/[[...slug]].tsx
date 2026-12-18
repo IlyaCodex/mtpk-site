@@ -9,6 +9,7 @@ import { Viewport } from '@/components/Viewport';
 import { Drawer } from '@/components/layout/Drawer';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
+import { orderCatalog } from '@/lib/catalog-order';
 import { getHolidays, getPage, getSettings, getSiteData } from '@/lib/content';
 import { heroImage } from '@/lib/hero';
 import { legacyScripts, pageModules, type SitePageProps } from '@/lib/page-props';
@@ -34,7 +35,8 @@ export const getStaticProps: GetStaticProps<SitePageProps> = async ({ params }) 
   // «Праздники» — всем страницам: снег на сайте (у главной ещё и праздничная обложка)
   const [page, settings, site, holidays] = await Promise.all([getPage(path), getSettings(), getSiteData(), getHolidays()]);
   if (!page || page.kind !== 'page') return { notFound: true, revalidate: 60 };
-  const blocks = page.blocks as Block[];
+  const source = page.blocks as Block[];
+  const blocks = path === '/products/' ? orderCatalog(source) : source;
   // главная в дни праздника — праздничная обложка (раздел «Праздники»): баннер предзагружается вместо фото обложки
   const now = Date.now();
   const hasFilm = home && blocks.some((b) => b.type === 'homeHero');

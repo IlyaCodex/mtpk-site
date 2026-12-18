@@ -3,6 +3,29 @@
  * бейдж «Сделано в России» (made-badges.js) и диапазоны фильтра (catalog-filter.js).
  */
 
+/** Общий порядок для главной, каталога и обоих вариантов меню. */
+const priority = [
+  'drobemetnoe-oborudovanie',
+  'induktsionnye-plavilnye-pechi',
+  'sistemy-ohlazhdeniya',
+  'linii-dlya-holodnotverdeyushhih-smesej-hts',
+];
+
+export function catalogRank(value: string) {
+  const slug = value.replace(/^\/products\//, '').split(/[?#]/)[0].replace(/\/$/, '');
+  const rank = priority.indexOf(slug);
+  return rank < 0 ? priority.length : rank;
+}
+
+export function isPriorityCategory(href: string) {
+  return catalogRank(href) < priority.length;
+}
+
+/** Стабильная сортировка оставляет остальные разделы в порядке CMS. */
+export function catalogOrder<T extends { href: string }>(items: readonly T[]): T[] {
+  return [...items].sort((a, b) => catalogRank(a.href) - catalogRank(b.href));
+}
+
 /** Разделы с бейджем «Сделано в России» и исключения из них. */
 const MADE_ALLOW = ['induktsionnye-plavilnye-pechi', 'drobemetnoe-oborudovanie', 'sistemy-ohlazhdeniya', 'tiristornye-preobrazovateli-chastoty'];
 const MADE_DENY = [

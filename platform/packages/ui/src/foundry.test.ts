@@ -73,7 +73,7 @@ test('длинное описание CMS читается до и после п
   assert.doesNotMatch(rich, /class="motion-hero__detail"/);
 });
 
-test('фильтр главной сохраняет в HTML категории CMS, их порядок и прямую ссылку на ХТС', () => {
+test('на главной дробемёты и ХТС выходят вперёд, остальные карточки сохраняют порядок CMS', () => {
   const items = [
     { href: '/products/termicheskie-pechi/', title: 'Термические печи', alt: '' },
     { href: '/products/future-section/', title: 'Новая категория', alt: '' },
@@ -84,8 +84,8 @@ test('фильтр главной сохраняет в HTML категории 
   const block = { type: 'catalogCards', design: 'home', source: 'categories', items } as const;
   const html = page([home, block]);
   const cards = html.match(/<a [^>]*class="equip-card"[^>]*>/g) ?? [];
-  assert.deepEqual(cards.map((card) => card.match(/href="([^"]+)"/)?.[1]), items.map((item) => item.href));
-  assert.deepEqual(cards.map((card) => card.match(/data-equipment-group="([^"]+)"/)?.[1]), ['heat', undefined, 'casting', 'shop', 'cleaning']);
+  assert.deepEqual(cards.map((card) => card.match(/href="([^"]+)"/)?.[1]), [4, 2, 0, 1, 3].map((i) => items[i].href));
+  assert.deepEqual(cards.map((card) => card.match(/data-equipment-group="([^"]+)"/)?.[1]), ['cleaning', 'casting', 'heat', undefined, 'shop']);
   assert.ok(cards.every((card) => !card.includes('hidden')));
   assert.match(html, /<div [^>]*hidden=""[^>]*data-equipment-tools=""/);
   assert.ok(html.includes('class="equip__hts" href="' + items[2]!.href + '"'));

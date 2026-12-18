@@ -254,6 +254,8 @@ function Panel({ def, block, ctx, active }: { def: CalcDef; block: CalculatorsBl
 export function Calculators({ block, ctx }: { block: CalculatorsBlock; ctx: RenderContext }) {
   const tabs: Tab[] = block.tabs.length ? [...new Set(block.tabs)] : ['metal', 'melt', 'shot', 'hts', 'induction'];
   const standalone = tabs.length === 1 && tabs[0] === 'metal';
+  const title = ctx.path === '/kalkulyatory/' && block.head.title === 'Калькуляторы расчёта'
+    ? 'Инженерные калькуляторы' : block.head.title;
   const metal = tabs.indexOf('metal');
   if (!standalone && metal !== -1) {
     tabs.splice(metal + 1, 0, cooling);
@@ -273,15 +275,15 @@ export function Calculators({ block, ctx }: { block: CalculatorsBlock; ctx: Rend
           <a href="/">Главная</a> <span className="breadcrumb__sep">/</span>{' '}
           {standalone && (
             <>
-              <a href="/kalkulyatory/">Калькуляторы</a>
+              <a href="/kalkulyatory/">Инженерные калькуляторы</a>
               <span className="breadcrumb__sep">/</span>
             </>
           )}
-          <Inline as="span" className="breadcrumb__current" html={block.head.title.replace(/<[^>]+>/g, '')} />
+          <Inline as="span" className="breadcrumb__current" html={title.replace(/<[^>]+>/g, '')} />
         </nav>
         <div className="calc__head">
           {block.head.eyebrow && <Inline as="span" className="calc__eyebrow" html={block.head.eyebrow} />}
-          <Inline as="h1" className="calc__title" html={block.head.title} />
+          <Inline as="h1" className="calc__title" html={title} />
           {block.head.lead && <Inline as="p" className="calc__lead" html={block.head.lead} />}
         </div>
         {!standalone && (
