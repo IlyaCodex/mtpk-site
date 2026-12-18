@@ -24,8 +24,7 @@ export function FoundryHall() {
         <img className="foundry-film__cover" src={FOUNDRY_COVER.href} srcSet={FOUNDRY_COVER.srcSet} sizes={FOUNDRY_COVER.sizes}
           width="1920" height="1080" fetchPriority="high" decoding="async" alt="Литейный цех с линией ХТС, смесителем, каруселью и участком заливки. Трёхмерная визуализация" />
         <video muted loop playsInline preload="none" tabIndex={-1} disablePictureInPicture
-          data-hall-loop={MEDIA + '/hall.mp4'} data-hall-small={MEDIA + '/hall-sm.mp4'}
-          data-hall-hi={MEDIA + '/hall-hi.mp4'} />
+          data-hall-loop={MEDIA + '/hall-wide.mp4'} data-hall-small={MEDIA + '/hall-square.mp4'} />
       </div>
     </div>
   );
@@ -38,12 +37,8 @@ export function FoundryFilm() {
       aria-label="Литейный цех с линией ХТС. От монтажа до отливки заводского знака"
       data-foundry-film=""
       data-story-cover=""
-      data-film={MEDIA + '/metal.mp4'}
-      data-film-hi={MEDIA + '/metal-hi.mp4'}
-      data-compact={MEDIA + '/metal-sm.mp4'}
-      data-portrait={MEDIA + '/metal-portrait.mp4'}
-      data-lite={MEDIA + '/metal-lite.mp4'}
-      data-portrait-lite={MEDIA + '/metal-portrait-lite.mp4'}
+      data-film={MEDIA + '/metal-flow.mp4'}
+      data-portrait={MEDIA + '/metal-portrait-flow.mp4'}
     >
       <div className="foundry-film__screen">
         <img data-still-image="" alt="" width="1280" height="720" />

@@ -2,7 +2,6 @@ import { $, $$ } from './dom';
 import { watchIntro, type StoryTrigger } from './foundry-intro';
 import { initHall } from './foundry-hall';
 import { frameStory, releaseVideo, turnCamera } from './foundry-camera';
-import { videoSources } from './foundry-sources';
 import { storyWindow } from './foundry-view';
 
 function toCatalog(hero: HTMLElement, focus: boolean) {
@@ -36,14 +35,6 @@ export function initStory(root: HTMLElement, intro: StoryTrigger) {
   const chapters = $$<HTMLButtonElement>('[data-start]', root);
   if (!hero || !modal || !start || !controls || !chapters.length) return intro.stop();
   let movie = $<HTMLVideoElement>('video', modal)!;
-  const media = videoSources(movie, root.hasAttribute('data-av1'), [
-    [root.dataset.lite, 1280, 720, 2500000],
-    [root.dataset.portraitLite, 720, 1280, 2500000],
-    [root.dataset.compact, 1600, 900, 5100000],
-    [root.dataset.portrait, 900, 1600, 5600000],
-    [root.dataset.film, 1920, 1080, 9800000],
-    [root.dataset.filmHi, 2880, 1620, 17000000],
-  ]);
   let framing = frameStory(modal, movie);
   const skip = $<HTMLButtonElement>('[data-skip-story]', modal)!;
   const layer = storyWindow(modal, skip);
@@ -51,29 +42,15 @@ export function initStory(root: HTMLElement, intro: StoryTrigger) {
   const status = $('.foundry-story__status', modal)!;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string; downlink?: number } }).connection;
-  // На медленной сети меняем поток до начала загрузки. Тот же монтаж и
-  // отдельная вертикальная камера остаются и при экономии трафика.
-  const below = (rate: number) => net?.downlink != null && net.downlink > 0 && net.downlink < rate;
-  const slow = () => !!net?.saveData || /[23]g/.test(net?.effectiveType ?? '') || below(6.5);
-  const portrait = (src: string) => src === root.dataset.portrait || src === root.dataset.portraitLite;
-  // Узнаём возможности декодера заранее, без запроса самого фильма.
-  const format = 'video/mp4; codecs="avc1.640032"';
-  let high = !!(root.dataset.filmHi && movie.canPlayType(format));
-  if (high && navigator.mediaCapabilities?.decodingInfo) {
-    void navigator.mediaCapabilities.decodingInfo({
-      type: 'file',
-      video: { contentType: format, width: 2880, height: 1620, bitrate: 24000000, framerate: 24 },
-    }).then((caps) => {
-      if (!caps.supported || !caps.smooth) high = false;
-    }).catch(() => { high = false; });
-  }
+  // При повороте на медленной сети сохраняем уже загруженный ракурс.
+  const slow = () => !!net?.saveData || /[23]g/.test(net?.effectiveType ?? '') ||
+    !!net?.downlink && net.downlink < 4;
   let resume = false;
   let isClosing = false;
   let started = false;
-  let raf = 0;
+  let frame: number | undefined;
   let wait = 0;
   let enter = 0;
-  let bufferTimer = 0;
   let serial = 0;
   let segment = -1;
   let watched = false;
@@ -134,8 +111,14 @@ export function initStory(root: HTMLElement, intro: StoryTrigger) {
     while (i && Number(chapters[i].dataset.start) > t) i--;
     return i;
   };
+  const stopPaint = () => {
+    if (frame === undefined) return;
+    if (movie.cancelVideoFrameCallback) movie.cancelVideoFrameCallback(frame);
+    else cancelAnimationFrame(frame);
+    frame = undefined;
+  };
   const paint = () => {
-    raf = 0;
+    frame = undefined;
     if (!modal.open || isClosing) return;
     framing.paint();
     const i = chapterAt(movie.currentTime);
@@ -144,7 +127,10 @@ export function initStory(root: HTMLElement, intro: StoryTrigger) {
       stage.textContent = chapters[i].dataset.stageTitle ?? chapters[i].textContent;
       modal.toggleAttribute('data-final', i === chapters.length - 1);
     }
-    if (!movie.paused) raf = requestAnimationFrame(paint);
+    // Одна отрисовка на кадр фильма, в том числе на экранах 90 и 120 Гц.
+    if (!movie.paused && !movie.ended) {
+      frame = movie.requestVideoFrameCallback?.(paint) ?? requestAnimationFrame(paint);
+    }
   };
   const finish = (proceed = true, immediate = false) => {
     if (!modal.open || isClosing) return;
@@ -154,10 +140,9 @@ export function initStory(root: HTMLElement, intro: StoryTrigger) {
     resume = false;
     clearTimeout(wait);
     clearTimeout(enter);
-    clearTimeout(bufferTimer);
     hall?.exit();
     disarm();
-    cancelAnimationFrame(raf);
+    stopPaint();
     const complete = movie.ended;
     movie.pause();
     // Переход открывает сразу каталог. Обложка не мелькает между последним кадром
@@ -183,7 +168,6 @@ export function initStory(root: HTMLElement, intro: StoryTrigger) {
     void movie.play().catch((err: DOMException) => {
       if (!modal.open || id !== serial || err.name === 'AbortError') return;
       clearTimeout(wait);
-      clearTimeout(bufferTimer);
       modal.removeAttribute('data-entering');
       status.textContent = 'Нажмите на видео для запуска';
     });
@@ -195,15 +179,13 @@ export function initStory(root: HTMLElement, intro: StoryTrigger) {
         slow() || !movie.videoHeight) return;
     const view = modal.clientWidth / Math.max(1, modal.clientHeight);
     const tall = movie.videoWidth < movie.videoHeight;
-    if (tall && view > .95) return media.select(chooseFilm(false));
-    if (!tall && view < .85 && !portraitFailed) return media.select(root.dataset.portrait);
+    if (tall && view > .95) return root.dataset.film;
+    if (!tall && view < .85 && !portraitFailed) return root.dataset.portrait;
   }, (next) => {
     const old = movie;
     const playing = !old.paused;
     serial++;
-    cancelAnimationFrame(raf);
-    raf = 0;
-    clearTimeout(bufferTimer);
+    stopPaint();
     framing.reset();
     old.replaceWith(next);
     movie = next;
@@ -214,55 +196,24 @@ export function initStory(root: HTMLElement, intro: StoryTrigger) {
     paint();
     if (playing) attempt();
   });
-  const retryFilm = () => {
-    if (!modal.open || isClosing || !root.dataset.film) return false;
-    const active = movie.getAttribute('src');
-    if (!active) return false;
-    const src = media.normal(active);
-    const decoderFailed = !!movie.error && media.fallback(active);
-    const fromPortrait = portrait(src) && !!movie.error;
-    const fromLite = src === root.dataset.lite && !!movie.error;
-    if (!decoderFailed && !fromPortrait && !fromLite && src !== root.dataset.filmHi) return false;
-    // При ошибке вертикальной дорожки продолжаем в том же окне с
-    // кадрированием по движению. При обычной буферизации на телефоне
-    // не скачиваем второй ролик.
-    const compact = fromPortrait && slow() ? root.dataset.lite || root.dataset.compact :
-      fromLite ? root.dataset.compact : undefined;
-    const backup = decoderFailed ? src : media.select(compact || root.dataset.film);
-    if (!backup || backup === active) return false;
-    rotation.cancel();
-    if (!decoderFailed) {
-      if (fromPortrait) portraitFailed = true;
-      else high = false;
+  // Даём браузеру накопить небольшой запас уже во время раскрытия цеха.
+  // Мобильный браузер может игнорировать preload до play(), поэтому ожидание
+  // ограничено и не зависит от появления событий canplaythrough.
+  const startBuffered = (deadline: number) => {
+    if (!modal.open || isClosing || started) return;
+    if (document.hidden) {
+      resume = true;
+      return;
     }
-    clearTimeout(bufferTimer);
-    clearTimeout(enter);
-    const t = movie.currentTime;
-    const restart = !started || !movie.paused;
-    serial++;
-    framing.reset();
-    modal.toggleAttribute('data-vertical', portrait(media.normal(backup)));
-    movie.src = backup;
-    if (t > 0) movie.currentTime = t;
-    if (restart) {
-      if (document.hidden) resume = true;
-      else attempt();
-    }
-    return true;
-  };
-  const chooseFilm = (vertical: boolean) => {
-    const { portrait, portraitLite, lite, compact, filmHi, film } = root.dataset;
-    const limited = slow();
-    if (vertical) return limited && portraitLite ? portraitLite : portrait;
-    if (limited) return lite || compact || film;
-    if (compact && (below(10) || innerWidth <= 760 && innerWidth * devicePixelRatio < 1320)) return compact;
-    const pixels = Math.max(innerWidth, innerHeight * 16 / 9) * devicePixelRatio;
-    return high && filmHi && innerWidth >= 1024 && pixels > 2240 && (hall?.canStreamLarge() ?? true) ? filmHi : film;
+    const ranges = movie.buffered;
+    const ready = ranges.length > 0 && ranges.start(0) < .05 && ranges.end(0) >= .75;
+    if (ready || movie.networkState === movie.NETWORK_IDLE || performance.now() >= deadline) attempt();
+    else enter = window.setTimeout(() => startBuffered(deadline), 65);
   };
   function launch(fromPointer = false) {
     if (!modal || !start || modal.open || isClosing) return;
     const vertical = window.innerWidth / window.innerHeight < .89 && !!root.dataset.portrait;
-    const src = chooseFilm(vertical);
+    const src = vertical ? root.dataset.portrait : root.dataset.film;
     if (!src) return;
     watched = true;
     // Убираем перехват прокрутки сразу. Стрелка уходит вместе с текстом
@@ -285,20 +236,15 @@ export function initStory(root: HTMLElement, intro: StoryTrigger) {
     skip.focus({ preventScroll: true });
     movie.poster = src.slice(0, src.lastIndexOf('/')) + (vertical ? '/entry-tall.webp' : '/entry.webp');
     movie.preload = 'auto';
-    movie.src = media.select(src) ?? src;
+    movie.src = src;
     paint();
     wait = window.setTimeout(() => {
       if (!started && modal.open) status.textContent = 'Загружаем ролик…';
-    }, 850);
+    }, 1350);
     if (!expand) attempt();
     else {
-      // За время раскрытия панорамы браузер декодирует начало фильма.
-      // Время монтажа отсчитывается с первого видимого кадра.
-      enter = window.setTimeout(() => {
-        if (!modal.open || isClosing) return;
-        if (!document.hidden) attempt();
-        else resume = true;
-      }, 480);
+      const deadline = performance.now() + 1100;
+      enter = window.setTimeout(() => startBuffered(deadline), 480);
     }
   }
   window.addEventListener('resize', () => {
@@ -314,43 +260,62 @@ export function initStory(root: HTMLElement, intro: StoryTrigger) {
   };
   listen('seeked', () => framing.paint());
   listen('waiting', () => {
-    if (!modal.open || isClosing || movie.seeking || media.normal(movie.getAttribute('src') ?? '') !== root.dataset.filmHi) return;
-    clearTimeout(bufferTimer);
-    bufferTimer = window.setTimeout(() => {
-      if (!movie.paused && movie.readyState < 3) retryFilm();
-    }, 1900);
+    stopPaint();
+    if (!started || isClosing || !modal.open || movie.seeking) return;
+    clearTimeout(wait);
+    wait = window.setTimeout(() => {
+      if (modal.open && !isClosing && !movie.paused && movie.readyState < 3) {
+        status.textContent = 'Загружаем ролик…';
+      }
+    }, 850);
   });
   listen('playing', () => {
     if (document.hidden || isClosing || !modal.open) return movie.pause();
     const first = !started;
     started = true;
-    if (first) {
-      rotation.schedule();
-      hall?.covered();
-    }
+    if (first) rotation.schedule();
     clearTimeout(wait);
-    clearTimeout(bufferTimer);
     status.textContent = '';
     // Убираем исходную панораму только когда готов первый кадр с площадкой.
     modal.removeAttribute('data-entering');
     modal.setAttribute('data-ready', '');
-    if (!raf) paint();
+    if (frame === undefined) paint();
   });
   listen('pause', () => {
-    cancelAnimationFrame(raf);
-    raf = 0;
+    stopPaint();
+    if (started) {
+      clearTimeout(wait);
+      status.textContent = '';
+    }
   });
   listen('ended', () => finish());
   const jump = (t: number) => {
     if (!started || !modal.open || isClosing) return;
     // Последний кадр остаётся доступен в паузе.
     movie.currentTime = Math.max(0, Math.min(30 - 1 / 48, t));
-    cancelAnimationFrame(raf);
+    stopPaint();
     paint();
   };
   listen('error', () => {
     if (!modal.open || isClosing || !movie.hasAttribute('src') || !movie.error) return;
-    if (retryFilm()) return;
+    // Только при ошибке вертикального файла используем горизонтальную
+    // камеру с кадрированием. Обычная буферизация не меняет источник.
+    if (movie.getAttribute('src') === root.dataset.portrait && root.dataset.film && !portraitFailed) {
+      portraitFailed = true;
+      rotation.cancel();
+      clearTimeout(enter);
+      const position = movie.currentTime;
+      const restart = !started || !movie.paused;
+      serial++;
+      stopPaint();
+      framing.reset();
+      modal.removeAttribute('data-vertical');
+      movie.src = root.dataset.film;
+      if (position > 0) movie.currentTime = position;
+      if (restart && !document.hidden) attempt();
+      else if (restart) resume = true;
+      return;
+    }
     // При сетевой ошибке сразу возвращаем исходную страницу со статичными кадрами.
     selectStages();
     finish(false, true);

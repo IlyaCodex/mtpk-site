@@ -183,8 +183,12 @@ export function initSnow(canvas: HTMLCanvasElement): void {
 
   window.addEventListener('resize', resize, { passive: true });
   resize();
-  document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
-  start();
+  // Полноэкранная история закрывает всю страницу, в том числе холст со снегом.
+  const story = document.querySelector<HTMLDialogElement>('#foundry-story');
+  const sync = () => document.hidden || story?.open ? stop() : start();
+  if (story) new MutationObserver(sync).observe(story, { attributes: true, attributeFilter: ['open'] });
+  document.addEventListener('visibilitychange', sync);
+  sync();
   canvas.classList.add('is-on');
   // страница открыта до конца окна — снег тихо уходит
   const left = Number(canvas.dataset.to) - Date.now();

@@ -1,5 +1,4 @@
 import { $ } from './dom';
-import { videoSources } from './foundry-sources';
 
 /** Бесшумный общий план за заголовком и выход из него в историю цеха. */
 export function initHall(hero: HTMLElement, root: HTMLElement, motion: MediaQueryList) {
@@ -7,13 +6,7 @@ export function initHall(hero: HTMLElement, root: HTMLElement, motion: MediaQuer
   const loop = $<HTMLVideoElement>('[data-hall-loop]', hero);
   const hall = $('.hero-hall', hero);
   if (!scene || !loop || !hall) return;
-  const media = videoSources(loop, root.hasAttribute('data-av1'), [
-    [loop.dataset.hallSmall, 1280, 1280, 4800000],
-    [loop.dataset.hallLoop, 1920, 1080, 7600000],
-    [loop.dataset.hallHi, 2560, 1440, 12000000],
-  ]);
-  let pending = !!media.ready;
-  const net = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean; effectiveType?: string; downlink?: number } }).connection;
+  const net = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean; effectiveType?: string } }).connection;
   const inView = () => {
     const r = scene.getBoundingClientRect();
     return r.bottom > 0 && r.top < innerHeight;
@@ -22,51 +15,26 @@ export function initHall(hero: HTMLElement, root: HTMLElement, motion: MediaQuer
   let disabled = false;
   let stopped = false;
   let transition = false;
-  let timer = 0;
-  let releaseTimer = 0;
+  let still: HTMLCanvasElement | undefined;
   let resumeAt = 0;
   let resizeTimer = 0;
   let flight: Animation | undefined;
   let fallback = false;
-  let requestedAt = 0;
-  let bufferedAt = 0;
   const source = () => {
-    const { hallLoop, hallSmall, hallHi } = loop.dataset;
-    if (fallback) return hallLoop;
-    const { width, height } = scene.getBoundingClientRect();
-    if (hallSmall && width < height && innerWidth <= 900 && innerHeight >= 501) return media.select(hallSmall);
-    // Учитываем физические пиксели и кадрирование по высоте (object-fit: cover).
-    const pixels = Math.max(width, height * 16 / 9) * devicePixelRatio;
-    if (hallHi && pixels > 2150 && net?.effectiveType !== '3g' && (!net?.downlink || net.downlink >= 10) &&
-        loop.canPlayType('video/mp4; codecs="avc1.640032"')) return media.select(hallHi);
-    return media.select(hallLoop);
+    const { hallLoop, hallSmall } = loop.dataset;
+    if (!fallback && hallSmall && innerWidth <= 900 && innerHeight >= 501) {
+      const { width, height } = scene.getBoundingClientRect();
+      if (width < height) return hallSmall;
+    }
+    return hallLoop;
   };
   const limited = () => net?.saveData || net?.effectiveType?.includes('2g');
   const complete = () => {
     const ranges = loop.buffered;
     return ranges.length === 1 && ranges.start(0) < .05 && ranges.end(0) >= loop.duration - .05;
   };
-  const markComplete = () => {
-    if (!bufferedAt && complete()) bufferedAt = performance.now();
-  };
-  loop.addEventListener('progress', markComplete);
-  loop.addEventListener('suspend', markComplete);
-  // Для большого фильма используем уже загружаемую панораму. Если она
-  // не успевает накапливать кадры с запасом, сразу открываем Full HD.
-  // Оценка заканчивается при полной загрузке, время чтения текста не влияет.
-  const canStreamLarge = () => {
-    const url = loop.getAttribute('src');
-    if (!url || !requestedAt) return true;
-    const seconds = ((bufferedAt || performance.now()) - requestedAt) / 1000;
-    if (seconds < .25) return true;
-    const ranges = loop.buffered;
-    let loaded = 0;
-    for (let i = 0; i < ranges.length; i++) loaded += ranges.end(i) - ranges.start(i);
-    const reserve = media.normal(url) === loop.dataset.hallHi ? 1.8 : 2.6;
-    return loaded >= seconds * reserve;
-  };
   const sync = () => {
-    if (pending || disabled || motion.matches || limited() ||
+    if (disabled || motion.matches || limited() ||
         !root.hasAttribute('data-story-cover') || !visible || document.hidden || transition || stopped) {
       loop.pause();
       return;
@@ -78,10 +46,8 @@ export function initHall(hero: HTMLElement, root: HTMLElement, motion: MediaQuer
       resumeAt = 0;
       scene.removeAttribute('data-live');
       loop.muted = true;
-      requestedAt = performance.now();
-      bufferedAt = 0;
       loop.src = src;
-      // У трёх размеров одинаковый монтаж. При смене ширины сохраняем
+      // У обоих размеров одинаковый монтаж. При смене ширины сохраняем
       // положение карусели и смесителя, даже если ориентация не поменялась.
       if (position > 0) loop.currentTime = position;
     }
@@ -139,11 +105,6 @@ export function initHall(hero: HTMLElement, root: HTMLElement, motion: MediaQuer
   });
   loop.addEventListener('error', () => {
     if (!loop.error || !loop.hasAttribute('src')) return;
-    if (media.fallback(loop.getAttribute('src')!)) {
-      stopLoop();
-      sync();
-      return;
-    }
     if (loop.getAttribute('src') !== loop.dataset.hallLoop && !fallback) {
       fallback = true;
       stopLoop();
@@ -171,11 +132,9 @@ export function initHall(hero: HTMLElement, root: HTMLElement, motion: MediaQuer
       if (!transition && loop.getAttribute('src') !== source()) sync();
     }, 180);
   });
-  if (media.ready) void media.ready.then(() => { pending = false; sync(); });
-  else sync();
+  sync();
   return {
     disable,
-    canStreamLarge,
     enable() {
       disabled = false;
       visible = inView();
@@ -185,7 +144,21 @@ export function initHall(hero: HTMLElement, root: HTMLElement, motion: MediaQuer
     enter() {
       if (disabled) return false;
       transition = true;
-      if (!scene.hasAttribute('data-live')) releasePending();
+      // Прекращаем загрузку панорамы до запроса фильма. Для плавного
+      // перехода сохраняем только один кадр ещё не загруженного до конца видео.
+      if (scene.hasAttribute('data-live') && !complete() && loop.readyState >= 2 && loop.videoWidth) {
+        still = document.createElement('canvas');
+        still.width = loop.videoWidth;
+        still.height = loop.videoHeight;
+        const ctx = still.getContext('2d', { alpha: false });
+        if (ctx) {
+          try {
+            ctx.drawImage(loop, 0, 0);
+            loop.after(still);
+          } catch { /* При потере кадра во время поворота остаётся обложка. */ }
+        }
+      }
+      releasePending();
       if (motion.matches || !scene.animate) return false;
       const r = scene.getBoundingClientRect();
       if (r.bottom <= 0 || r.top >= innerHeight) return false;
@@ -199,17 +172,11 @@ export function initHall(hero: HTMLElement, root: HTMLElement, motion: MediaQuer
         { transform: 'translate3d(0,0,0) scale(1)' },
         { transform: 'translate3d(' + dx + 'px,' + dy + 'px,0) scale(' + scale + ')' },
       ], { duration: 620, easing: 'cubic-bezier(.42,0,.12,1)', fill: 'forwards' });
-      timer = window.setTimeout(() => loop.pause(), 980);
       return true;
     },
-    covered() {
-      // Дожидаемся конца перехода от цеха к первому кадру монтажа.
-      releaseTimer = window.setTimeout(releasePending, 480);
-    },
     exit() {
-      clearTimeout(timer);
-      clearTimeout(releaseTimer);
-      if (transition) releasePending();
+      still?.remove();
+      still = undefined;
       flight?.cancel();
       hero.removeAttribute('data-on-air');
       transition = false;

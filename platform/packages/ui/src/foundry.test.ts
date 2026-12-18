@@ -37,9 +37,9 @@ test('обложка ХТС отдаёт текст и ссылки в HTML до
   assert.doesNotMatch(story, /data-story-(play|sound|seek|time)|foundry-story__bottom|<input\b/);
   assert.match(story, /data-story-stage="" aria-live="polite"/);
   assert.match(html, /data-skip-story=""[^>]*>Пропустить/);
-  assert.match(html, /data-portrait="\/motion\/foundry-v1\/metal-portrait\.mp4"/);
-  assert.match(html, /data-lite="\/motion\/foundry-v1\/metal-lite\.mp4"/);
-  assert.match(html, /data-portrait-lite="\/motion\/foundry-v1\/metal-portrait-lite\.mp4"/);
+  assert.match(html, /data-portrait="\/motion\/foundry-v1\/metal-portrait-flow\.mp4"/);
+  assert.equal((html.match(/\/motion\/foundry-v1\/metal[^"]*\.mp4/g) ?? []).length, 2);
+  assert.doesNotMatch(html, /data-(film-hi|compact|lite|portrait-lite|low|portrait-low|av1)=/);
   assert.doesNotMatch(html, /<video\b[^>]*autoplay/i);
   assert.equal((html.match(/data-still="/g) ?? []).length, 6);
   assert.doesNotMatch(html, /data-tour|data-reel|data-play-film|data-expand-film|Узлы линии ХТС|Съёмка плавки/);
@@ -48,13 +48,12 @@ test('обложка ХТС отдаёт текст и ссылки в HTML до
 test('панорама цеха и полноэкранная история используют отдельные источники и общую обложку', () => {
   const html = page([home]);
   assert.match(html, /class="hero-hall__scene" aria-hidden="true"/);
-  assert.match(html, /<video[^>]*loop=""[^>]*data-hall-loop="\/motion\/foundry-v1\/hall\.mp4"/);
-  assert.match(html, /data-hall-small="\/motion\/foundry-v1\/hall-sm\.mp4"/);
-  assert.match(html, /data-hall-hi="\/motion\/foundry-v1\/hall-hi\.mp4"/);
+  assert.match(html, /<video[^>]*loop=""[^>]*data-hall-loop="\/motion\/foundry-v1\/hall-wide\.mp4"/);
+  assert.match(html, /data-hall-small="\/motion\/foundry-v1\/hall-square\.mp4"/);
+  assert.equal((html.match(/\/motion\/foundry-v1\/hall[^"]*\.mp4/g) ?? []).length, 2);
   assert.doesNotMatch(html, /data-hall-toggle|data-by-stage|По этапам/);
-  assert.match(html, /data-film-hi="\/motion\/foundry-v1\/metal-hi\.mp4"/);
   assert.match(html, /data-hall-back=""[^>]*hidden=""/);
-  assert.match(html, /data-story-cover=""[^>]*data-film="\/motion\/foundry-v1\/metal\.mp4"/);
+  assert.match(html, /data-story-cover=""[^>]*data-film="\/motion\/foundry-v1\/metal-flow\.mp4"/);
   assert.match(html, /data-open-story=""[^>]*aria-controls="foundry-story"/);
   assert.match(html, /От цеха до отливки/);
   assert.equal(Array.from(html.matchAll(/<img\b[^>]*\ssrc="\/motion\/foundry-v1\/cover\.webp"/g)).length, 1);
