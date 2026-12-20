@@ -1,4 +1,4 @@
-/* Общие взаимодействия. Контакты центрируются независимо от ширины соседей.
+/* Общие взаимодействия. На мобильном контакты выровнены по центру.
    При прокрутке верхняя строка уходит вместе со страницей, высота потока не меняется. */
 .header-shell--compact {
   --strip-h: 40px;
@@ -116,6 +116,50 @@ html[data-theme=dark] .nav-drawer .nav-drawer__link:is([href="/praktikum/"],[hre
 @media (min-width: 1025px) and (max-width: 1080px) {
   .header-shell--compact .nav__link { padding-inline: 4px; font-size: 12.5px; }
 }
+/* На компьютере обе строки начинаются у логотипа и заканчиваются у последнего
+   пункта меню. Поиск и тема занимают отдельную колонку справа. */
+@media (min-width: 1025px) {
+  @supports (grid-template-columns: subgrid) {
+    .header-shell--compact {
+      --header-edge: calc(max(0px, (100% - var(--container-wide)) / 2) + var(--sp-8));
+      display: grid;
+      grid-template-columns: var(--header-edge) max-content 1fr max-content 1fr max-content var(--header-edge);
+    }
+    .header-shell--compact > :is(.header-top, .header) {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+    }
+    .header-shell--compact .header-top__inner,
+    body .header-shell--compact .header .container.header__inner {
+      margin-inline: 0;
+      padding-inline: 0;
+    }
+    .header-shell--compact .header-top__inner {
+      display: flex;
+      grid-column: 2 / 5;
+      gap: clamp(12px, 1.3vw, 20px);
+    }
+    .header-shell--compact .header-contacts {
+      flex: 1;
+      justify-content: space-between;
+      gap: 5px;
+    }
+    body .header-shell--compact .header .container.header__inner {
+      display: grid;
+      grid-column: 2 / -2;
+      grid-template-columns: subgrid;
+      gap: 0;
+    }
+    .header-shell--compact .nav { grid-column: 3; }
+    .header-shell--compact .header__actions { grid-column: 5; }
+    @media (max-width: 1439px) {
+      .header-shell--compact { --header-edge: 16px; }
+      .header-shell--compact .contact-hours__prefix { display: none; }
+    }
+  }
+}
+
 @media (max-width: 1024px) {
   .header-shell--compact { --strip-h: 38px; }
   .header-call, .header-shell--compact .contact-hours { display: none; }

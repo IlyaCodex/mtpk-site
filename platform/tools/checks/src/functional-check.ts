@@ -37,7 +37,9 @@ async function open(path: string, opts: { mobile?: boolean; consent?: boolean } 
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${path}: ${e.message}`));
   await page.route('**/*', (r) => (new URL(r.request().url()).origin === new URL(BASE).origin ? r.continue() : r.abort()));
-  await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle' });
+  // На главной фильм подгружает кадры и после того, как меню и формы уже работают.
+  await page.goto(`${BASE}${path}`, { waitUntil: path === '/' ? 'domcontentloaded' : 'networkidle', timeout: 60000 });
+  if (path === '/') await page.waitForFunction(() => 'uiScrollToForm' in window);
   return page;
 }
 
@@ -132,10 +134,20 @@ await check('«Запросить цену»: позиция в поле зад�
   return title;
 });
 
-await check('маска телефона', async () => {
-  const page = await open('/');
-  await page.locator('.header-quick-form input[type="tel"]').pressSequentially('89001234567');
-  const v = await page.inputValue('.header-quick-form input[type="tel"]');
+await check('обратный звонок из строки контактов и маска телефона', async () => {
+  const page = await open('/products/linii-dlya-holodnotverdeyushhih-smesej-hts/');
+  assert((await page.locator('.header-call').count()) === 1, 'в шапке нужна одна кнопка звонка');
+  const [hours, logo, call, last] = await Promise.all(
+    ['.header-top .contact-hours', '.header__brand', '.header-top .header-call', '.header .nav__item:last-child > .nav__link']
+      .map((selector) => page.locator(selector).boundingBox()),
+  );
+  assert(hours && logo && Math.abs(hours.x - logo.x) < 1, 'часы работы смещены относительно логотипа');
+  assert(call && last && Math.abs(call.x + call.width - last.x - last.width) < 1, 'правые края кнопки звонка и меню не совпадают');
+  await page.locator('.header-top .header-call').click();
+  const phone = page.locator('form[data-request-form="call"] input[type="tel"]');
+  await phone.waitFor({ state: 'visible', timeout: 5000 });
+  await phone.pressSequentially('89001234567');
+  const v = await phone.inputValue();
   assert(v === '+7 (900) 123-45-67', `маска дала «${v}»`);
 });
 
