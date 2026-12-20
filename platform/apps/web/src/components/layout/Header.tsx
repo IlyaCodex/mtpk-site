@@ -47,6 +47,12 @@ export function Header({ settings, activeNav }: { settings: SiteSettings; active
               </a>
             </div>
           </div>
+          <a className="header-call" href="/#request-call" data-request-mode="call" data-source="Шапка: быстрый звонок">
+            Заказать обратный звонок
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 16 16 4M5 4h11v11" />
+            </svg>
+          </a>
         </div>
       </div>
 
@@ -75,12 +81,6 @@ export function Header({ settings, activeNav }: { settings: SiteSettings; active
             <button type="button" className="icon-btn theme-toggle" aria-label="Тёмная тема" aria-pressed="false" title="Тёмная тема" data-theme-toggle="">
               <ThemeIcons />
             </button>
-            <a className="header-call" href="/#request-call" data-request-mode="call" data-source="Шапка: быстрый звонок">
-              Заказать звонок
-              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M4 16 16 4M5 4h11v11" />
-              </svg>
-            </a>
             <button className="nav-toggle" aria-label="Открыть меню" aria-expanded="false" data-nav-toggle="">
               <span className="nav-toggle__bar" />
               <span className="nav-toggle__bar" />

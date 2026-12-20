@@ -11,7 +11,7 @@ html[data-theme=dark] .header-shell--compact { --ui-green: #89d778; }
 .header-shell--compact .header-top { height: var(--strip-h); }
 .header-shell--compact .header-top__inner {
   display: grid;
-  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  grid-template-columns: minmax(max-content,1fr) auto minmax(max-content,1fr);
   gap: 10px;
   height: 100%;
 }
@@ -65,13 +65,13 @@ html[data-theme=dark] .nav-drawer .nav-drawer__link:is([href="/praktikum/"],[hre
   color: #89d778;
 }
 .header-call {
-  min-height: 40px;
-  padding-inline: 14px;
-  margin-left: 10px;
-  font-size: 13.5px;
+  grid-column: 3;
+  justify-self: start;
+  min-height: 32px;
+  padding-inline: 12px;
+  font-size: 13px;
   color: var(--ui-green);
   border: 1px solid color-mix(in srgb, var(--ui-green) 54%, transparent);
-  gap: 12px;
 }
 .header-call:is(:hover,:focus-visible) {
   background: color-mix(in srgb, var(--ui-green) 10%, transparent);
@@ -98,7 +98,6 @@ html[data-theme=dark] .nav-drawer .nav-drawer__link:is([href="/praktikum/"],[hre
   .header-shell--compact .nav .nav__link--tool { padding-inline: 7px; gap: 5px; }
   .header-shell--compact .header__actions { gap: 0; }
   .header-shell--compact .header__brand img { max-height: 34px; }
-  .header-call { padding-inline: 10px; font-size: 13px; gap: 6px; margin-left: 4px; }
 }
 @media (max-width: 1340px) {
   .header-shell--compact .contact-hours__prefix { display: none; }
@@ -111,8 +110,7 @@ html[data-theme=dark] .nav-drawer .nav-drawer__link:is([href="/praktikum/"],[hre
 @media (min-width: 1025px) and (max-width: 1200px) {
   .header-shell--compact .contact-hours { display: none; }
   .header-contacts { gap: 8px; }
-  .header-call { position: absolute; right: 16px; top: 4px; min-height: 31px; }
-  .header-shell--compact:has(.header-call:focus-visible) { top: 0; }
+  .header-call { padding-inline: 9px; }
   .header-shell--compact .header__brand img { max-height: 30px; }
 }
 @media (min-width: 1025px) and (max-width: 1080px) {
