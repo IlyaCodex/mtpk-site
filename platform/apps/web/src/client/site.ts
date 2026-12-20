@@ -53,6 +53,8 @@ ready(() => {
     void import('./reveal').then((m) => m.initReveal());
     void import('./showcase').then((m) => m.initShowcase());
   }
+  const factory = document.querySelector<HTMLElement>('[data-factory-hero]');
+  if (factory) void import('./factory-hero').then((m) => m.initFactoryHero(factory));
   // снег на всём сайте («Праздники»): холст стоит на странице, модуль грузится только в его окне
   const snow = document.querySelector<HTMLCanvasElement>('canvas.site-snow');
   if (snow && Date.now() >= Number(snow.dataset.from) && Date.now() < Number(snow.dataset.to)) {
