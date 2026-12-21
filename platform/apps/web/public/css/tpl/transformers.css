@@ -69,7 +69,7 @@
 .ui-transformers .tx-main .tx-hero .topic::before { display: none; }
 .ui-transformers .tx-main .tx-hero:not(.home29) h1 { color: #fff; }
 .ui-transformers .tx-main .tx-hero:not(.home29) figure { align-self: stretch; display: flex; flex-direction: column; background: var(--pm-stage,#f4f7f5); }
-.ui-transformers .tx-main .tx-hero:not(.home29) .hero-media { flex: 1; border-radius: 0; max-height: none; }
+.ui-transformers .tx-main .tx-hero:not(.home29) .hero-media { border-radius: 0; max-height: none; }
 .ui-transformers .tx-main .tx-hero .actions a:not(.green) { color: #fff; }
 .ui-transformers .tx-main .tx-hero .actions a:not(.green):hover { background: #ffffff19; }
 .ui-transformers .tx-main .tx-hero .roles { color: #d3dedc; }
