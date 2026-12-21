@@ -65,6 +65,7 @@ export function SiteHead({ page, home = false, modules = [] }: { page: HeadPage;
       <title>{page.title}</title>
       {page.description && <meta name="description" content={page.description} />}
       <link rel="canonical" href={canonical} />
+      {home && <meta name="business-profile-verification" content="vzb1hXo_IiJNLLsXR0LnR-ae3OlG-FyJUVy8FIBlXmk" />}
       {page.noindex && <meta name="robots" content="noindex, follow" />}
       {/* Google Search Console и Яндекс.Вебмастер */}
       <meta name="google-site-verification" content="klj1lj9utoieH9ZljmhDYykW6XSM3G7dtdVklWGJQw4" />
