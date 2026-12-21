@@ -273,12 +273,31 @@ export class ContentStore {
   /** Индекс сравнения: { index, sections } — compare-index.json и compare-sections.json. */
   async compare(): Promise<{ index: unknown; sections: string[] }> {
     return this.cache.wrap('compare', this.ttl * 24, async () => {
-      const rows = await this.db.page.findMany({ select: { id: true, path: true, blocks: true }, where: { path: { startsWith: '/products/' } } });
       const catalog = await this.catalog();
-      // товары скрытых тумблером разделов в сравнение не попадают
       const { ids: hidden } = await this.hidden();
-      const shown = rows.filter((r) => !hidden.has(r.id));
-      const { index, sections, report } = buildCompareIndex(shown.map((r) => ({ path: r.path, body: seoHtml(withCatalog(r, catalog)) })));
+      // У разделов с подбором в блоках сотни КБ скриптов и стилей. Не загружаем
+      // все блоки каталога разом при каждом сбросе кеша после публикации.
+      const pages: { path: string; body: string }[] = [];
+      const take = 24;
+      let lastId: number | undefined;
+      for (;;) {
+        const rows: Pick<Page, 'id' | 'path' | 'blocks'>[] = await this.db.page.findMany({
+          select: { id: true, path: true, blocks: true },
+          where: { path: { startsWith: '/products/' }, ...(lastId === undefined ? {} : { id: { gt: lastId } }) },
+          orderBy: { id: 'asc' },
+          take,
+        });
+        for (const row of rows) {
+          if (hidden.has(row.id)) continue;
+          // У товара шаблон категории может добавить блоки. Проверяем уже
+          // собранную страницу по тому же признаку, что и buildCompareIndex.
+          const body = seoHtml(withCatalog(row, catalog));
+          if (body.includes('class="phero"')) pages.push({ path: row.path, body });
+        }
+        if (rows.length < take) break;
+        lastId = rows[rows.length - 1]!.id;
+      }
+      const { index, sections, report } = buildCompareIndex(pages);
       this.log.info({ sections: sections.length, scanned: report.scanned }, 'индекс сравнения пересобран');
       return { index, sections };
     });
