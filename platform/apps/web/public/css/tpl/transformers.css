@@ -200,7 +200,54 @@
   .ui-transformers { --tx-width: 100%; }
 }
 
-/* Подбор и сравнение трансформаторов. Поля и расчёты одинаковы в разделе и в сериях. */
+/* Карточка серии использует общие блоки товара и оглавление каталога. */
+.phero ~ .cdoc .cdoc__panel a:not([class]) { color: var(--text-brand); text-underline-offset: .2em; }
+.phero ~ .cdoc .term-link { color: inherit; text-decoration: underline dotted; text-underline-offset: .2em; }
+.tx-doc-actions { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-block: 22px 4px; }
+.tx-doc-actions a, .tx-doc-links a, .tx-series a {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 17px; border-radius: 12px; border: 1px solid var(--border-subtle);
+  font-size: 15px; font-weight: var(--fw-semibold); line-height: 1.4; text-decoration: none;
+  overflow-wrap: anywhere; transition: background .18s, border-color .18s;
+}
+.tx-doc-actions a::after, .tx-doc-links a::after, .tx-series a::after {
+  content: "→"; font-weight: 400; font-size: 20px; line-height: 1; margin-left: auto;
+}
+.tx-doc-actions a:first-child, .tx-doc-actions a:hover, .tx-doc-links a:hover, .tx-series a:hover {
+  background: var(--green-50); border-color: var(--green-500);
+}
+.tx-doc-links, .tx-series { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tx-series a { display: grid; grid-template-columns: minmax(0, 1fr) 24px; gap: 7px; padding: 20px; }
+.tx-series strong { font-size: clamp(17px, 1.25vw, 21px); color: var(--text-primary); }
+.tx-series span { color: var(--text-secondary); font-size: 14px; font-weight: 500; }
+.tx-series a::after { grid-area: 1 / 2 / span 2 / 3; }
+.cdoc__panel .tx-source { margin-top: 24px; font-size: 14px; color: var(--text-secondary); }
+.cdoc__panel :is(.tx-table, .tx-extras) { min-width: 0; max-width: 100%; background: transparent; }
+.tx-extras .tx-main :is(.body-section, .pair) { margin: 0; padding: 0; border: 0; background: transparent; }
+.tx-extras .tx-main .faq details, .tx-detail {
+  margin: 10px 0; padding: 0 20px; background: var(--surface-page); border: 1px solid var(--border-subtle); border-radius: 14px;
+}
+.tx-extras .faq summary, .tx-native .tx-detail > summary {
+  color: var(--text-brand); padding-block: 17px; font-weight: var(--fw-semibold); cursor: pointer;
+}
+.tx-table .table-tools { display: flex; align-items: end; gap: 16px; flex-wrap: wrap; justify-content: space-between; margin-block: 20px; }
+.tx-table .table-tools label { display: grid; gap: 6px; min-width: 0; font-size: 14px; font-weight: var(--fw-semibold); }
+.tx-table .table-tools input { background: var(--surface-muted); color: var(--text-primary); padding: 12px 16px; width: 100%; min-width: 0; }
+.tx-table .table-tools a[download] { padding: 12px 14px; border: 1px solid var(--border-subtle); border-radius: 10px; text-decoration: none; font-size: 14px; }
+.tx-table .table-wrap { max-width: 100%; overflow: auto; border-radius: 14px; border: 1px solid var(--border-subtle); }
+.tx-table .table-wrap caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tx-table .table-wrap th { background: var(--tx-dark, #123746); color: #fff; padding: 16px 12px; font-weight: var(--fw-semibold); }
+.tx-table .table-wrap th a { color: inherit; }
+.tx-table .table-wrap td { padding: 11px 12px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.tx-table .table-wrap tbody tr:hover { background: var(--green-50); }
+.tx-table .table-count { font-size: 14px; color: var(--text-secondary); }
+@media (max-width: 740px) {
+  .tx-doc-links, .tx-series { grid-template-columns: minmax(0, 1fr); }
+  .tx-doc-actions a, .tx-table .table-tools :is(label, a) { width: 100%; }
+  .tx-series a, .tx-doc-links a, .tx-doc-actions a { padding: 14px; }
+}
+
+/* Подбор и сравнение трансформаторов в инженерных калькуляторах. */
 .ui-transformers.tx-native {
   --tx-pad: clamp(20px, 2.3vw, 36px);
   --tx-card: var(--surface-page);
@@ -212,6 +259,15 @@
 .calc__tool .tx-native .tx-container { width: 100%; }
 .calc__tool .tx-native .tx-tools { background: transparent; padding: 0; }
 .calc__tool .tx-native .tx-eyebrow { display: none; }
+.calc__tool .tx-native[inert] .tx-engineering { display: none; }
+.calc__tool .tx-native[inert] .tx-tools::after { content: "Загружаем параметры…"; color: var(--text-secondary); }
+.tx-native .tx-tools .tx-detail > section { width: 100%; margin: 0 0 20px; }
+.tx-native .tx-tools .tx-detail { margin-top: 18px; }
+.tx-native .tx-tools #lookup-results:not(:empty) { scroll-margin-top: calc(var(--site-header-h, 100px) + 10px); }
+.tx-native .tx-tools .picks30 > * {
+  padding: clamp(15px, 1.5vw, 23px); border-radius: 15px; border: var(--tx-rule);
+  box-shadow: var(--tx-shadow); background: var(--tx-card);
+}
 .tx-native .tx-top { display: flex; justify-content: space-between; gap: 24px; align-items: end; margin-bottom: 30px; }
 .tx-native .tx-top :is(h1,h2), .tx-native #difference > h2 { display: block; margin: 0; font-size: clamp(28px, 3vw, 44px); font-weight: var(--fw-bold); letter-spacing: -.035em; line-height: 1.1; }
 .tx-native .tx-top :is(h1,h2) em, .tx-native #difference > h2 em { color: var(--teal-700); font-style: normal; }

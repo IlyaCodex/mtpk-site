@@ -378,8 +378,12 @@ export function buildPageJsonLd(
   if (breadcrumb) out.push(breadcrumb);
   const faq = buildFaqSchema(body);
   if (faq) out.push(faq);
-  const product = buildProductSchema(body, page.description, canonicalAbs, site, offer, own);
-  if (product) out.push(product);
+  // У серий Tianhua общий шаблон карточки, но на странице несколько номиналов.
+  // Без конкретного предложения оставляем разметку серии из её контента.
+  if (!page.path.startsWith('/products/transformatory/') || offer || own) {
+    const product = buildProductSchema(body, page.description, canonicalAbs, site, offer, own);
+    if (product) out.push(product);
+  }
   const article = buildArticleSchema(body, page.description, canonicalAbs, {
     published: page.publishedAt ?? undefined,
     modified: page.modifiedAt ?? undefined,

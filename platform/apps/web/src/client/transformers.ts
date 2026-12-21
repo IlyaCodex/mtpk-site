@@ -166,6 +166,8 @@ export function initTransformers(root: HTMLElement): void {
 export async function initTransformerCalculator(root: HTMLElement): Promise<void> {
   const src = root.dataset.txModule;
   if (!src || !/^\/js\/page\/[a-f0-9]{12}\.js$/.test(src)) throw new Error('Нет модуля подбора');
+  // Поля доступны только после загрузки таблиц и восстановления параметров.
+  root.inert = true;
   await new Promise<void>((resolve, reject) => {
     const script = document.createElement('script');
     script.src = src;
@@ -174,5 +176,6 @@ export async function initTransformerCalculator(root: HTMLElement): Promise<void
     root.append(script);
   });
   if (!root.isConnected) throw new Error('Вкладка закрыта при загрузке');
+  root.inert = false;
   initTransformers(root);
 }

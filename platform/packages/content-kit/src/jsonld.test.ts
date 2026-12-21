@@ -2,6 +2,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildNewsArticleSchema, buildPageJsonLd, buildProductSchema } from './jsonld.ts';
 
+test('Серия трансформаторов без цены не становится единичным товаром из-за шаблона карточки', () => {
+  const body = '<section class="phero"><h1 class="phero__title">Трансформаторы S11-M</h1></section>';
+  const page = { path: '/products/transformatory/s11/', title: 'S11-M', description: null };
+  const hasProduct = (data: string[]) => data.some((value) => JSON.parse(value)['@type'] === 'Product');
+  assert.equal(hasProduct(buildPageJsonLd(body, page)), false);
+  assert.equal(hasProduct(buildPageJsonLd(body, { ...page, path: '/products/example/model/' })), true);
+  assert.equal(hasProduct(buildPageJsonLd(body, page, undefined, undefined, { price: 250000 })), true);
+});
+
 const NEWS = `<section><h1 class="legal-hero__title">МТПК УралИндуктор отметили Юбилей!</h1>
 <p>Новости · 03.06.2024</p><img src="/img/news/yubilej.png" alt="" srcset="/img/news/yubilej.png?w=480 480w"></section>`;
 
