@@ -56,7 +56,7 @@ ready(() => {
   const factory = document.querySelector<HTMLElement>('[data-factory-hero]');
   if (factory) void import('./factory-hero').then((m) => m.initFactoryHero(factory));
   const transformers = document.querySelector<HTMLElement>('.ui-transformers');
-  if (transformers) void import('./transformers').then((m) => m.initTransformers(transformers));
+  if (transformers && !transformers.closest('[data-tool-panel]')) void import('./transformers').then((m) => m.initTransformers(transformers));
   // снег на всём сайте («Праздники»): холст стоит на странице, модуль грузится только в его окне
   const snow = document.querySelector<HTMLCanvasElement>('canvas.site-snow');
   if (snow && Date.now() >= Number(snow.dataset.from) && Date.now() < Number(snow.dataset.to)) {

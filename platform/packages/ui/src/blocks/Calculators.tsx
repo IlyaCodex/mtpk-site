@@ -19,10 +19,11 @@ import { Metal } from './Metal.tsx';
 import { Induction } from './Induction.tsx';
 
 // У этих инструментов есть собственный адрес в базе. Форму подключаем при первом выборе вкладки.
-type ToolTab = { id: 'cooling' | 'ducts'; hash: string; label: string; href: string };
+type ToolTab = { id: 'cooling' | 'ducts' | 'transformers'; hash: string; label: string; href: string };
 type Tab = CalculatorsBlock['tabs'][number] | ToolTab;
 const cooling: ToolTab = { id: 'cooling', hash: 'ohlazhdenie', label: 'Градирни и чиллеры', href: '/kalkulyatory/raschet-chillera/' };
 const ducts: ToolTab = { id: 'ducts', hash: 'vozduhovody', label: 'Калькулятор воздуховодов', href: '/kalkulyatory/vozduhovody/' };
+const transformers: ToolTab = { id: 'transformers', hash: 'transformatory', label: 'Трансформаторы', href: '/kalkulyatory/podbor-transformatora/' };
 
 type Equipment = NonNullable<CalculatorsBlock['equipment']>[CalcId];
 
@@ -259,7 +260,7 @@ export function Calculators({ block, ctx }: { block: CalculatorsBlock; ctx: Rend
   const metal = tabs.indexOf('metal');
   if (!standalone && metal !== -1) {
     tabs.splice(metal + 1, 0, cooling);
-    tabs.push(ducts);
+    tabs.push(ducts, transformers);
   }
   const props = extra(block.attrs, 'section');
   return (

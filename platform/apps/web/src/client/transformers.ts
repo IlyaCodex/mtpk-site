@@ -1,5 +1,5 @@
 import { appendAnalytics, getMarketing } from '@mtpk/ui/browser/marketing';
-import { $ } from './dom';
+import { $, $$ } from './dom';
 
 /**
  * Опросный лист Tianhua собирает выбранную конфигурацию в одно описание.
@@ -17,7 +17,130 @@ export function transformerRequest(fields: FormData, task: string, id: string, f
   return request;
 }
 
+/** Переносим только доступные для сравнения номиналы. Таблицу и проверку
+ * сочетания напряжений и мощности предоставляет скрипт расчёта Tianhua. */
+function syncAnnualSelection(root: HTMLElement): void {
+  const calculator = window as Window & {
+    setAnnual29?: (family: string, kva: string, kv: string, confirmed: boolean) => void;
+  };
+  const form = $<HTMLFormElement>('#quick-lookup', root);
+  if (!form || !calculator.setAnnual29 || !form.matches(':valid')) return;
+  const field = (name: string) => $<HTMLInputElement | HTMLSelectElement>(`[name="${name}"]`, form)?.value.trim().replace(',', '.') ?? '';
+  const power = field('power');
+  const hv = field('hv');
+  const lv = field('lv');
+  if (!power || (lv && Number(lv) !== 400)) return;
+  const family = field('family') || $<HTMLSelectElement>('#loss-family', root)?.value;
+  if (family) calculator.setAnnual29(family, power, hv || '10', Boolean(hv));
+}
+
+const calculatorHash = '#transformatory';
+const legacyTarget = /^#(lookup|start|plate31|live30|loss-compare)$/;
+
+function calculatorAddress(hash: string, search: string): string {
+  const suffix = hash === '#lookup' ? '' : ':' + hash.slice(1);
+  return '/kalkulyatory/' + search + calculatorHash + suffix;
+}
+
+/** У прежних ссылок из каталога и сохранённых подборов могут быть параметры в адресе. */
+function redirectLegacyTool(): void {
+  if (!legacyTarget.test(location.hash) || document.getElementById(location.hash.slice(1))) return;
+  location.replace(calculatorAddress(location.hash, location.search));
+}
+
+/** Вкладки подбора. Прямые ссылки на сам расчёт и на его поля тоже открывают нужный режим. */
+function initToolTabs(root: HTMLElement): void {
+  const tabs = $$<HTMLAnchorElement>('.tx-tabs a', root);
+  const panels = $$<HTMLElement>('.tx-engineering[data-tool]', root);
+  if (!tabs.length || tabs.length !== panels.length) return;
+  const embedded = Boolean(root.closest('[data-tool-panel]'));
+  const address = (id: string) => embedded ? calculatorHash + (id === 'lookup' ? '' : ':' + id) : '#' + id;
+  const show = (panel: HTMLElement) => {
+    panels.forEach((item, index) => {
+      item.hidden = item !== panel;
+      tabs[index]?.setAttribute('aria-current', item === panel ? 'true' : 'false');
+    });
+  };
+  const follow = (scroll: boolean) => {
+    if (!root.isConnected) return;
+    const [tab, key] = location.hash.split(':');
+    if (embedded && tab !== calculatorHash) return;
+    const target = document.getElementById(embedded ? key || 'lookup' : location.hash.slice(1));
+    const panel = target?.closest<HTMLElement>('[data-tool]');
+    if (!target || !panel || !panels.includes(panel)) return;
+    show(panel);
+    for (const detail of $$<HTMLDetailsElement>('details', panel)) {
+      if (detail.contains(target)) detail.open = true;
+    }
+    if (scroll) {
+      const section = target.id === panel.dataset.tool ? $('.tx-tools', root) : target;
+      section?.scrollIntoView({ block: 'start' });
+    }
+  };
+  show(panels[0]!);
+  follow(Boolean(location.hash && location.hash !== calculatorHash));
+  for (const [index, tab] of tabs.entries()) {
+    const id = panels[index]!.dataset.tool!;
+    tab.href = address(id);
+    tab.addEventListener('click', (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+      event.preventDefault();
+      if (id === 'loss-compare' && !panels[0]!.hidden) syncAnnualSelection(root);
+      show(panels[index]!);
+      history.replaceState(history.state, '', tab.hash);
+    });
+  }
+  // Ссылки на поля и результаты создаются в том числе после изменения номинала.
+  if (embedded) root.addEventListener('click', (event) => {
+    if (event.defaultPrevented || !(event.target instanceof Element)) return;
+    const link = event.target.closest<HTMLAnchorElement>('a[href^="#"]');
+    if (!link || link.closest('.tx-tabs')) return;
+    const target = document.getElementById(link.hash.slice(1));
+    if (!target || !root.contains(target)) return;
+    event.preventDefault();
+    const next = address(target.id);
+    if (location.hash === next) follow(true);
+    else location.hash = next;
+  });
+  window.addEventListener('hashchange', () => follow(true));
+}
+
+/** Иллюстрация и подпись повторяют выбор без подстановки номинала в пустое поле. */
+function initTransformerPreview(root: HTMLElement): void {
+  const form = $<HTMLFormElement>('#quick-lookup', root);
+  const preview = $('.tx-preview', root);
+  const caption = $('.tx-preview__name', preview ?? root);
+  if (!form || !preview || !caption) return;
+  const type = $<HTMLSelectElement>('select[name="family"]', form);
+  const power = $<HTMLInputElement>('input[name="power"]', form);
+  const preset = new URLSearchParams(location.search).get('family');
+  if (type && !type.value && (preset === 'oil' || preset === 'dry')) {
+    type.value = preset;
+    type.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  const sync = () => {
+    const family = type?.value || preview.dataset.familyDefault || '';
+    const name = family === 'oil' ? 'Масляный' : family === 'dry' ? 'Сухой' : 'Масляные и сухие';
+    const value = power?.value.trim();
+    preview.dataset.family = family;
+    caption.textContent = value && power?.validity.valid ? name + ' · ' + value + ' кВА' : name;
+  };
+  sync();
+  for (const event of ['change', 'click', 'input', 'reset']) {
+    root.addEventListener(event, () => requestAnimationFrame(sync));
+  }
+}
+
 export function initTransformers(root: HTMLElement): void {
+  if (location.pathname.startsWith('/products/transformatory/')) {
+    for (const link of $$<HTMLAnchorElement>('a[href^="/products/transformatory/#"]', root)) {
+      if (legacyTarget.test(link.hash)) link.href = calculatorAddress(link.hash, link.search);
+    }
+    redirectLegacyTool();
+    window.addEventListener('hashchange', redirectLegacyTool);
+  }
+  initToolTabs(root);
+  initTransformerPreview(root);
   // Скрипт пакета из CMS отвечает за таблицы и расчёты. Отправка идёт через форму сайта.
   const form = $<HTMLFormElement>('#buyer-request', root);
   if (form) {
@@ -36,4 +159,20 @@ export function initTransformers(root: HTMLElement): void {
     if (typeof name !== 'string' || !/^tianhua_[a-z0-9_]+$/.test(name)) return;
     document.dispatchEvent(new CustomEvent('ui-praktikum-event', { detail: { name } }));
   });
+}
+
+/** На отдельной странице скрипт расчёта подключает CMS. Во вкладке нужен только
+ * её скомпилированный модуль, после установки полей в документ. */
+export async function initTransformerCalculator(root: HTMLElement): Promise<void> {
+  const src = root.dataset.txModule;
+  if (!src || !/^\/js\/page\/[a-f0-9]{12}\.js$/.test(src)) throw new Error('Нет модуля подбора');
+  await new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('Не загружен модуль подбора'));
+    root.append(script);
+  });
+  if (!root.isConnected) throw new Error('Вкладка закрыта при загрузке');
+  initTransformers(root);
 }
