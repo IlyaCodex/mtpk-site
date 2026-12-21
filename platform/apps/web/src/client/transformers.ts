@@ -1,4 +1,5 @@
 import { appendAnalytics, getMarketing } from '@mtpk/ui/browser/marketing';
+import { transferCalculation } from './calculator-card';
 import { $, $$ } from './dom';
 
 /**
@@ -131,8 +132,76 @@ function initTransformerPreview(root: HTMLElement): void {
   }
 }
 
+/** Справочные размеры задаются для типа и мощности, не для отдельной серии. */
+function initTransformerSizes(): void {
+  const select = $<HTMLSelectElement>('select[data-tx-size]');
+  const table = select?.closest('table');
+  if (!select || !table) return;
+  const choose = (key: string) => {
+    const option = Array.from(select.options).find((o) => o.value === key);
+    if (!option) return;
+    select.value = key;
+    for (const field of ['dimensions', 'weight', 'oil']) {
+      const output = $(`[data-tx-value="${field}"]`, table);
+      if (output) output.textContent = option.dataset[field] ?? '—';
+    }
+  };
+  select.addEventListener('change', () => choose(select.value));
+  for (const link of $$<HTMLAnchorElement>('a[data-tx-size-key]')) {
+    link.addEventListener('click', () => choose(link.dataset.txSizeKey!));
+  }
+  const url = new URL(location.href);
+  const power = url.searchParams.get('power');
+  if (power) {
+    const series = url.searchParams.get('ref')?.split(':')[0];
+    const option = Array.from(select.options).find((o) =>
+      o.dataset.kva === power && (!series || o.dataset.series?.split(' ').includes(series)));
+    if (option) choose(option.value);
+  }
+}
+
+/** Заявка с расчёта заполняет общую форму, в том числе при открытии отдельным адресом. */
+function initTransformerLeads(root: HTMLElement): void {
+  if (!document.querySelector('#leadgen textarea[name="task"]')) return;
+  const step = $<HTMLFormElement>('#first-step[action="#leadgen"]', root);
+  step?.addEventListener('submit', (event) => {
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    const task = $('input[name="start"]:checked', step)?.closest('label')?.textContent?.trim();
+    const kw = new FormData(step).get('kw');
+    const label = $('#kw-label', step)?.textContent?.trim().replace(/,\s*кВт$/, '');
+    transferCalculation(['Подбор трансформатора', task, kw && label ? label + ' — ' + kw + ' кВт' : ''].filter(Boolean).join('\n'));
+  });
+  root.addEventListener('click', (event) => {
+    if (event.defaultPrevented || !(event.target instanceof Element) || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+    const link = event.target.closest<HTMLAnchorElement>('a[href$="#leadgen"]');
+    if (!link || link.origin !== location.origin || link.pathname !== location.pathname) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const params = new URL(link.href).searchParams;
+    const db = (window as Window & { tianhuaSelectionIndex?: { tables: { key: string; rows: string[][] }[] } }).tianhuaSelectionIndex;
+    const models = (params.get('pair30') || params.get('ref') || '').split('|').map((ref) => {
+      const [key, index] = ref.split(':');
+      return db?.tables.find((t) => t.key === key)?.rows[Number(index)]?.[0];
+    }).filter(Boolean);
+    const family = params.get('product');
+    const equipment = family === 'maslyanye' ? 'Масляный трансформатор' : family === 'suhie' ? 'Сухой трансформатор' : family === 'ktp' ? 'КТП' : 'Трансформатор';
+    const lines = ['Прошу подготовить предложение.', models.join(' / ') || params.get('equipment') || equipment];
+    for (const [key, label, unit] of [['power', 'Мощность', 'кВА'], ['hv', 'Высшее напряжение', 'кВ'], ['lv', 'Низшее напряжение', 'В']] as const) {
+      const value = params.get(key);
+      if (value) lines.push(label + ' — ' + value + ' ' + unit);
+    }
+    if (link.id === 'next30') {
+      const task = $<HTMLTextAreaElement>('#words30', root)?.value.trim();
+      if (task) lines.push(task);
+    }
+    transferCalculation(lines.join('\n'));
+  });
+}
+
 export function initTransformers(root: HTMLElement): void {
   if (location.pathname.startsWith('/products/transformatory/')) {
+    initTransformerSizes();
     for (const link of $$<HTMLAnchorElement>('a[href^="/products/transformatory/#"]', root)) {
       if (legacyTarget.test(link.hash)) link.href = calculatorAddress(link.hash, link.search);
     }
@@ -141,6 +210,7 @@ export function initTransformers(root: HTMLElement): void {
   }
   initToolTabs(root);
   initTransformerPreview(root);
+  if (root.matches('.eng-tool')) initTransformerLeads(root);
   // Скрипт пакета из CMS отвечает за таблицы и расчёты. Отправка идёт через форму сайта.
   const form = $<HTMLFormElement>('#buyer-request', root);
   if (form) {

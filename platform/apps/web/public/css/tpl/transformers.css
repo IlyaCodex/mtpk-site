@@ -204,24 +204,31 @@
 .phero ~ .cdoc .cdoc__panel a:not([class]) { color: var(--text-brand); text-underline-offset: .2em; }
 .phero ~ .cdoc .term-link { color: inherit; text-decoration: underline dotted; text-underline-offset: .2em; }
 .tx-doc-actions { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-block: 22px 4px; }
-.tx-doc-actions a, .tx-doc-links a, .tx-series a {
+.tx-doc-actions a, .tx-series a {
   display: flex; align-items: center; gap: 12px;
   padding: 12px 17px; border-radius: 12px; border: 1px solid var(--border-subtle);
   font-size: 15px; font-weight: var(--fw-semibold); line-height: 1.4; text-decoration: none;
   overflow-wrap: anywhere; transition: background .18s, border-color .18s;
 }
-.tx-doc-actions a::after, .tx-doc-links a::after, .tx-series a::after {
+.tx-doc-actions a::after, .tx-series a::after {
   content: "→"; font-weight: 400; font-size: 20px; line-height: 1; margin-left: auto;
 }
-.tx-doc-actions a:first-child, .tx-doc-actions a:hover, .tx-doc-links a:hover, .tx-series a:hover {
+.tx-doc-actions a:first-child, .tx-doc-actions a:hover, .tx-series a:hover {
   background: var(--green-50); border-color: var(--green-500);
 }
-.tx-doc-links, .tx-series { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tx-series { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .tx-series a { display: grid; grid-template-columns: minmax(0, 1fr) 24px; gap: 7px; padding: 20px; }
 .tx-series strong { font-size: clamp(17px, 1.25vw, 21px); color: var(--text-primary); }
 .tx-series span { color: var(--text-secondary); font-size: 14px; font-weight: 500; }
 .tx-series a::after { grid-area: 1 / 2 / span 2 / 3; }
-.cdoc__panel .tx-source { margin-top: 24px; font-size: 14px; color: var(--text-secondary); }
+.spec-table select[data-tx-size] {
+  max-width: 100%; min-height: 42px; padding: 8px 12px;
+  font: inherit; color: var(--text-primary); background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle); border-radius: 10px; cursor: pointer;
+}
+.spec-table select[data-tx-size]:is(:focus-visible, :hover) { border-color: var(--green-500); }
+.spec-table [data-tx-value] { font-variant-numeric: tabular-nums; }
+.cdoc__panel .tx-dimension-note { margin-top: 14px; font-size: 14px; color: var(--text-secondary); }
 .cdoc__panel :is(.tx-table, .tx-extras) { min-width: 0; max-width: 100%; background: transparent; }
 .tx-extras .tx-main :is(.body-section, .pair) { margin: 0; padding: 0; border: 0; background: transparent; }
 .tx-extras .tx-main .faq details, .tx-detail {
@@ -242,9 +249,26 @@
 .tx-table .table-wrap tbody tr:hover { background: var(--green-50); }
 .tx-table .table-count { font-size: 14px; color: var(--text-secondary); }
 @media (max-width: 740px) {
-  .tx-doc-links, .tx-series { grid-template-columns: minmax(0, 1fr); }
+  .tx-series { grid-template-columns: minmax(0, 1fr); }
+  #spec-main .spec-table { table-layout: fixed; }
+  #spec-main .spec-table :is(th, td) { padding-inline: 10px; overflow-wrap: anywhere; }
+  .spec-table select[data-tx-size] { padding-inline: 5px; font-size: 14px; }
   .tx-doc-actions a, .tx-table .table-tools :is(label, a) { width: 100%; }
-  .tx-series a, .tx-doc-links a, .tx-doc-actions a { padding: 14px; }
+  .tx-series a, .tx-doc-actions a { padding: 14px; }
+}
+@media (max-width: 460px) {
+  #spec-main .spec-table tbody { display: block; }
+  #spec-main .spec-table tr { display: grid; grid-template-columns: 45% 55%; }
+  #spec-main .spec-table :is(th, td) { font-size: 13px; hyphens: auto; }
+  #spec-main .spec-table tr th:first-child { width: auto; }
+  #spec-main .spec-table tr:has([data-tx-size]) { grid-template-columns: 100%; }
+  #spec-main .spec-table tr:has([data-tx-size]) th { border-bottom: 0; padding-bottom: 0; }
+  #spec-main select[data-tx-size] { width: 100%; padding-inline: 10px; font-size: 16px; }
+}
+@media (max-width: 349px) {
+  #spec-main .spec-table tr { grid-template-columns: 100%; }
+  #spec-main .spec-table tr th { border-bottom: 0; padding-bottom: 0; }
+  #spec-main .spec-table tr td { padding-top: 5px; }
 }
 
 /* Подбор и сравнение трансформаторов в инженерных калькуляторах. */
