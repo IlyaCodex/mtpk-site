@@ -1,6 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { transformerRequest } from './transformers.ts';
+import { transformerRedirect } from '../lib/transformer-redirects.ts';
+
+test('КТП передаёт DWG и комплект с количеством вложений, сохраняет параметры перехода', () => {
+  const dwg = new File(['drawing'], 'чертёж.DWG');
+  const pdf = new File(['test'], 'ТЗ.pdf');
+  for (const batch of [[dwg], [pdf, dwg], Array(5).fill(pdf)]) {
+    const payload = transformerRequest(new FormData(), 'Проект', 'id', batch);
+    assert.equal(payload.get('attachment_count'), String(batch.length));
+    assert.equal(payload.getAll('files[]').length, batch.length);
+    assert.equal(payload.has('file'), false);
+  }
+  assert.equal(transformerRedirect('/products/transformatory/podbor/', '?power=630'), '/products/transformatory/ktp/?power=630#request');
+  assert.equal(transformerRedirect('/products/transformatory/ktp/', ''), undefined);
+});
 
 test('Трансформаторы: контакты, согласие, готовая конфигурация и вложение попадают в одну заявку', () => {
   const values = { phone: '+70000000000', name: 'Тест', email: 'test@example.org', form_ts: '1000', consent: 'v2026.1', source: 'Трансформаторы', hp_token: '' };

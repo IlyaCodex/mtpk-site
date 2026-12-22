@@ -8,13 +8,15 @@
  *   delivery = delivered → forms.js ведёт на /spasibo/;
  *   delivery = queued    → «принято», доставка догонит.
  */
+import { randomUUID } from 'node:crypto';
+import { projectFiles, type Upload } from './project-files.ts';
 import multipart from '@fastify/multipart';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { createLogger, createRedis, createS3, putObject, startService, type LeadResponse } from '@mtpk/shared';
+import { createLogger, createRedis, createS3, deleteObject, putObject, startService, type LeadResponse } from '@mtpk/shared';
 import { createDb, type Lead } from '@mtpk/db';
 import { ALLOWED_HOSTS, B24_WEBHOOK, env } from './env.ts';
 import { clean, isTooFast, originAllowed, pageUrlFrom, parseLead, validateLead, type Fields } from './fields.ts';
-import { ATTACH_MAX_BYTES, checkAttachment } from './attachment.ts';
+import { ATTACH_MAX_BYTES } from './attachment.ts';
 import { createQueue, type DeliveryResult } from './queue.ts';
 import { adminRoutes } from './admin.ts';
 import { calculationRoute } from './calculations.ts';
@@ -76,23 +78,22 @@ function cookiesOf(req: FastifyRequest): Record<string, string> {
   return out;
 }
 
-interface Upload {
-  filename: string;
-  data: Buffer;
-  truncated: boolean;
-}
-
 /** Поля формы: multipart (FormData из forms.js, с файлом) или urlencoded. */
-async function readForm(req: FastifyRequest): Promise<{ fields: Fields; file: Upload | null }> {
+async function readForm(req: FastifyRequest): Promise<{ fields: Fields; files: Upload[] }> {
   const fields: Fields = {};
-  let file: Upload | null = null;
+  const files: Upload[] = [];
+  let bytes = 0;
   if (req.isMultipart()) {
     for await (const part of req.parts()) {
       if (part.type === 'file') {
         const data = await part.toBuffer().catch(() => Buffer.alloc(0));
-        if (part.fieldname === 'file' && part.filename) {
-          file = { filename: part.filename, data, truncated: part.file.truncated };
+        bytes += data.length;
+        if (bytes > ATTACH_MAX_BYTES) throw new Error('size');
+        if (part.filename || data.length || part.fieldname !== 'file') {
+          files.push({ field: part.fieldname, filename: part.filename, data, truncated: part.file.truncated });
         }
+      } else if (part.valueTruncated || (part.fieldname === 'attachment_count' && fields.attachment_count !== undefined)) {
+        throw new Error('invalid field');
       } else if (typeof part.value === 'string' && fields[part.fieldname] === undefined) {
         fields[part.fieldname] = part.value;
       }
@@ -100,7 +101,7 @@ async function readForm(req: FastifyRequest): Promise<{ fields: Fields; file: Up
   } else if (req.body && typeof req.body === 'object') {
     for (const [k, v] of Object.entries(req.body as Record<string, unknown>)) fields[k] = typeof v === 'string' ? v : undefined;
   }
-  return { fields, file };
+  return { fields, files };
 }
 
 async function reject(reason: string, f: Fields, req: FastifyRequest, ip: string) {
@@ -141,7 +142,9 @@ async function handle(req: FastifyRequest, reply: FastifyReply) {
     return respond(reply, 403, { ok: false, message: 'Недопустимый источник запроса' });
   }
   const ip = clientIp(req);
-  const { fields: f, file } = await readForm(req);
+  const form = await readForm(req).catch(() => null);
+  if (!form) return respond(reply, 422, { ok: false, message: 'Проверьте заполнение формы и вложения. До 5 файлов, суммарно до 10 МБ.' });
+  const { fields: f, files } = form;
   const requestId = clean(f.request_id, 64);
   const silentOk = { ok: true, message: 'Заявка принята', receipt: requestId || undefined, delivery: 'queued' as const };
 
@@ -159,24 +162,46 @@ async function handle(req: FastifyRequest, reply: FastifyReply) {
     return respond(reply, 429, { ok: false, message: 'Слишком много заявок. Попробуйте через минуту.' });
   }
 
+  if ([...(f.task ?? '').replace(/\r/g, '')].length > 16000)
+    return respond(reply, 422, { ok: false, message: 'Сократите описание проекта до 16 000 знаков.' });
   const lead = parseLead(f, cookiesOf(req));
   const invalid = validateLead(lead);
   if (invalid) return respond(reply, 422, { ok: false, message: invalid });
 
-  // Повторная отправка той же заявки (forms.js повторяет с тем же request_id) — без дубля.
+  const result = projectFiles(files, f.attachment_count);
+  const strict = f.attachment_count !== undefined || files.some(file => file.field !== 'file') || files.length > 1;
+  if (strict && (!lead.consent || !lead.requestId))
+    return respond(reply, 422, { ok: false, message: 'Проверьте согласие и обновите форму заявки.' });
+  if (result.error && strict) return respond(reply, 422, { ok: false, message: result.error });
+  const attachment = result.file;
+  let attachmentNote = result.error ?? null;
+  let attachmentsAccepted = attachment ? files.length : 0;
+  async function repeat(prev: Lead) {
+    const count = (prev.fields as Record<string, unknown>)?.attachment_count ?? (prev.attachmentName ? '1' : '0');
+    if (strict && String(attachmentsAccepted) !== count)
+      return respond(reply, 409, { ok: false, message: 'Состав вложений изменился. Обновите заявку.' });
+    if (strict && prev.mailStatus === 'pending' && !(await queue.getJob(`lead-${prev.id}`)))
+      await queue.add('deliver', { leadId: prev.id }, { jobId: `lead-${prev.id}` });
+    return respond(reply, 200, { ok: true, message: OK_MESSAGE, receipt: lead.requestId, delivery: deliveryOf(prev), attachmentsAccepted: Number(count) });
+  }
   if (lead.requestId) {
     const prev = await db.lead.findUnique({ where: { requestId: lead.requestId } });
-    if (prev) return respond(reply, 200, { ok: true, message: OK_MESSAGE, receipt: lead.requestId, delivery: deliveryOf(prev) });
+    if (prev) return repeat(prev);
   }
 
-  let attachment: { name: string; data: Buffer } | null = null;
-  let attachmentNote: string | null = null;
-  if (file) {
-    const check = checkAttachment(file.filename, file.data, file.truncated);
-    if (check.ok) attachment = { name: check.name, data: file.data };
-    else attachmentNote = check.note;
+  // Не ставим проект в очередь до сохранения всех файлов.
+  let attachmentKey = attachment ? `leads/${randomUUID()}/${attachment.name}` : null;
+  if (attachment && attachmentKey) {
+    try {
+      await putObject(s3, env.S3_BUCKET_PRIVATE, attachmentKey, attachment.data, 'application/octet-stream');
+    } catch (err) {
+      log.error({ err }, 'не удалось сохранить вложения');
+      if (strict) return respond(reply, 503, { ok: false, message: 'Не удалось сохранить вложения. Повторите отправку.' });
+      attachmentKey = null;
+      attachmentsAccepted = 0;
+      attachmentNote = `Файл «${attachment.name}» не сохранился на сервере`;
+    }
   }
-
   // параллельный дубль с тем же request_id не вставляется (skipDuplicates) и не возвращается
   const [row] = await db.lead.createManyAndReturn({
     skipDuplicates: true,
@@ -188,7 +213,8 @@ async function handle(req: FastifyRequest, reply: FastifyReply) {
       name: lead.name || null,
       email: lead.email || null,
       task: lead.task || null,
-      fields: lead.fields,
+      fields: strict ? { ...lead.fields, attachment_count: String(attachmentsAccepted) } : lead.fields,
+      attachmentKey,
       utm: lead.utm,
       consent: lead.consent || null,
       b24Trace: lead.b24Trace || null,
@@ -197,36 +223,21 @@ async function handle(req: FastifyRequest, reply: FastifyReply) {
       roistatVisit: lead.roistatVisit || null,
       ip,
       userAgent: clean(req.headers['user-agent'], 200) || null,
-      attachmentName: attachment?.name ?? null,
+      attachmentName: attachmentKey ? attachment?.name : null,
       attachmentNote,
       mailStatus: 'pending',
       b24Status: B24_WEBHOOK ? 'pending' : 'skipped',
     },
   });
   if (!row) {
-    // параллельный дубль с тем же request_id
-    return respond(reply, 200, { ok: true, message: OK_MESSAGE, receipt: lead.requestId, delivery: 'queued' });
+    if (attachmentKey) await deleteObject(s3, env.S3_BUCKET_PRIVATE, attachmentKey).catch(err => log.error({ err }, 'лишнее вложение'));
+    const prev = await db.lead.findUniqueOrThrow({ where: { requestId: lead.requestId } });
+    return repeat(prev);
   }
   log.info({ leadId: row.id, source: row.source }, 'заявка сохранена');
-
-  if (attachment) {
-    // Приватный оригинал хранится до доставки письма и файла в CRM (либо намеренного пропуска CRM).
-    const key = `leads/${row.id}/${attachment.name}`;
-    try {
-      await putObject(s3, env.S3_BUCKET_PRIVATE, key, attachment.data, 'application/octet-stream');
-      await db.lead.update({ where: { id: row.id }, data: { attachmentKey: key } });
-    } catch (err) {
-      log.error({ err, leadId: row.id }, 'вложение не сохранено');
-      await db.lead.update({
-        where: { id: row.id },
-        data: { attachmentName: null, attachmentNote: `Файл «${attachment.name}» не сохранился на сервере` },
-      });
-    }
-  }
-
   const job = await queue.add('deliver', { leadId: row.id }, { jobId: `lead-${row.id}` });
   const delivery = await waitDelivery(job.id!);
-  return respond(reply, 200, { ok: true, message: OK_MESSAGE, receipt: lead.requestId || String(row.id), delivery });
+  return respond(reply, 200, { ok: true, message: OK_MESSAGE, receipt: lead.requestId || String(row.id), delivery, attachmentsAccepted });
 }
 
 await startService({
@@ -237,8 +248,8 @@ await startService({
   bodyLimit: ATTACH_MAX_BYTES + 2 * 1024 * 1024,
   async setup(app) {
     await app.register(multipart, {
-      limits: { fileSize: ATTACH_MAX_BYTES, files: 1, fields: 60, fieldSize: 64 * 1024 },
-      // файл больше лимита не валит запрос: помечается truncated и отклоняется с пометкой
+      limits: { fileSize: ATTACH_MAX_BYTES + 1, files: 5, fields: 60, fieldSize: 64 * 1024 },
+      // Границу ровно 10 МБ принимаем, превышение обрабатываем в readForm.
       throwFileSizeLimit: false,
     });
     app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (_req, body, done) => {

@@ -9,7 +9,7 @@ import { createLogger, createS3, deleteObject, getObject } from '@mtpk/shared';
 import { createDb, type Lead, type Prisma } from '@mtpk/db';
 import { B24_WEBHOOK, env, MAIL_TRANSPORT } from './env.ts';
 import { bitrixLeadFields, emailBody, MAIL_SUBJECT } from './messages.ts';
-import { ATTACH_MAX_BYTES, checkAttachment } from './attachment.ts';
+import { STORED_MAX, checkStored } from './project-files.ts';
 import { deliverBitrixAttachment, readAttachmentBody, type BitrixReply, type CrmAttachment } from './crm-attachment.ts';
 import { createAttachmentDeliveryGate, deliverChannels } from './delivery-attempt.ts';
 import { bullConnection, QUEUE, type DeliveryJob, type DeliveryResult } from './queue.ts';
@@ -92,9 +92,10 @@ async function deliverLead(job: Job<DeliveryJob, DeliveryResult>, lead: Lead): P
   let attachment: Promise<CrmAttachment> | undefined;
   const loadAttachment = (): Promise<CrmAttachment> => attachment ??= (async () => {
     if (!lead.attachmentKey || !lead.attachmentName) throw new Error('Attachment source is unavailable; restore it before retry');
-    const obj = await getObject(s3, env.S3_BUCKET_PRIVATE, lead.attachmentKey, `bytes=0-${ATTACH_MAX_BYTES}`);
-    const data = await readAttachmentBody(obj.Body, obj.ContentLength);
-    const checked = checkAttachment(lead.attachmentName, data, false);
+    const limit = lead.attachmentName.endsWith('.zip') ? STORED_MAX : undefined;
+    const obj = await getObject(s3, env.S3_BUCKET_PRIVATE, lead.attachmentKey, `bytes=0-${STORED_MAX}`);
+    const data = await readAttachmentBody(obj.Body, obj.ContentLength, limit);
+    const checked = checkStored(lead.attachmentName, data);
     if (!checked.ok) throw new Error('Stored attachment failed file validation');
     return { name: checked.name, data };
   })();

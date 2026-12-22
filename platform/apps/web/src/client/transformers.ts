@@ -4,9 +4,9 @@ import { $, $$ } from './dom';
 
 /**
  * Опросный лист Tianhua собирает выбранную конфигурацию в одно описание.
- * В заявке оставляем только поля штатной формы, одно вложение и метки сайта.
+ * В заявке оставляем только поля штатной формы, вложения и метки сайта.
  */
-export function transformerRequest(fields: FormData, task: string, id: string, file?: File): FormData {
+export function transformerRequest(fields: FormData, task: string, id: string, file?: File | File[]): FormData {
   const request = new FormData();
   for (const key of ['phone', 'name', 'email', 'consent', 'form_ts', 'source', 'hp_token']) {
     const value = fields.get(key);
@@ -14,7 +14,10 @@ export function transformerRequest(fields: FormData, task: string, id: string, f
   }
   request.set('task', task);
   request.set('request_id', id);
-  if (file) request.set('file', file, file.name);
+  const files = Array.isArray(file) ? file : file ? [file] : [];
+  const batch = files.length > 1 || /\.dwg$/i.test(files[0]?.name ?? '');
+  request.set('attachment_count', String(files.length));
+  for (const item of files) request.append(batch ? 'files[]' : 'file', item, item.name);
   return request;
 }
 
@@ -215,7 +218,7 @@ export function initTransformers(root: HTMLElement): void {
   const form = $<HTMLFormElement>('#buyer-request', root);
   if (form) {
     Object.assign(form, {
-      async prepareRequest(fields: FormData, task: string, id: string, file?: File) {
+      async prepareRequest(fields: FormData, task: string, id: string, file?: File | File[]) {
         const payload = transformerRequest(fields, task, id, file);
         for (const [k, v] of Object.entries(getMarketing())) if (v) payload.append(k, v);
         await appendAnalytics(payload).catch(() => undefined);

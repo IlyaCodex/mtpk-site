@@ -1,14 +1,14 @@
 /**
- * Вложение «Прикрепить КП»: ≤ 10 МБ, белый список расширений и проверка
- * содержимого по сигнатуре (аналог finfo в send.php). Отклонённый файл не
- * валит заявку — телефон важнее, менеджер запросит КП.
+ * Проверка сигнатуры отдельного вложения. Для проектной заявки
+ * правила приёма всего комплекта находятся в project-files.ts.
  */
 export const ATTACH_MAX_BYTES = 10 * 1024 * 1024;
-const EXT = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'jpeg', 'png'];
+const EXT = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'jpeg', 'png', 'dwg'];
 
-type Kind = 'pdf' | 'ole2' | 'zip' | 'jpeg' | 'png' | 'unknown';
+type Kind = 'pdf' | 'ole2' | 'zip' | 'jpeg' | 'png' | 'dwg' | 'unknown';
 
 export function sniff(buf: Buffer): Kind {
+  if (buf.length >= 64 && /^AC10(09|12|14|15|18|21|24|27|32)$/.test(buf.toString('latin1', 0, 6))) return 'dwg';
   if (buf.length >= 4 && buf.subarray(0, 4).toString('latin1') === '%PDF') return 'pdf';
   if (buf.length >= 8 && buf.readUInt32BE(0) === 0xd0cf11e0 && buf.readUInt32BE(4) === 0xa1b11ae1) return 'ole2'; // .doc/.xls
   if (buf.length >= 4 && buf.readUInt32BE(0) === 0x504b0304) return 'zip'; // .docx/.xlsx (OOXML)
@@ -26,6 +26,7 @@ const EXPECTED: Record<string, Kind[]> = {
   jpg: ['jpeg'],
   jpeg: ['jpeg'],
   png: ['png'],
+  dwg: ['dwg'],
 };
 
 export type AttachmentCheck = { ok: true; name: string } | { ok: false; note: string };
@@ -34,7 +35,10 @@ export type AttachmentCheck = { ok: true; name: string } | { ok: false; note: st
 export function safeName(original: string): string {
   const base = original.split(/[\\/]/).pop() ?? 'attachment';
   const cleaned = base.replace(/[^\p{L}\p{N}_.\- ()]/gu, '_') || 'attachment';
-  return [...cleaned].slice(0, 120).join('');
+  const suffix = cleaned.match(/\.[a-z0-9]{1,5}$/i)?.[0] ?? '';
+  let stem = cleaned.slice(0, cleaned.length - suffix.length);
+  while (Buffer.byteLength(stem) > 200) stem = stem.slice(0, -1);
+  return [...stem].slice(0, 120 - suffix.length).join('') + suffix;
 }
 
 export function checkAttachment(original: string, data: Buffer, truncated: boolean): AttachmentCheck {

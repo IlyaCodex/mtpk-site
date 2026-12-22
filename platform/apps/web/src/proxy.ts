@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { transformerRedirect } from './lib/transformer-redirects';
 import type { PageListItem, RedirectDto } from '@mtpk/shared/contracts';
 
 const CONTENT = process.env.CONTENT_URL ?? 'http://127.0.0.1:4101';
@@ -85,6 +86,8 @@ export async function proxy(req: NextRequest) {
   // «Спасибо» без заявки (адрес набран, закладка, бот) — обычная страница «не найдена» с кодом 404
   if (pathname === '/spasibo/' && !thanksAllowed(req)) return NextResponse.rewrite(new URL('/404', req.url), { status: 404 });
 
+  const target = transformerRedirect(decoded.toLowerCase(), search);
+  if (target) return redirect(target, req);
   const s = await getState();
   const legacy = s?.redirects.get(decoded);
   if (legacy) return redirect(legacy.to, req, legacy.code);

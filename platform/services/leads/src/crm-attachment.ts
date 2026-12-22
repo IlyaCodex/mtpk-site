@@ -1,4 +1,5 @@
-import { ATTACH_MAX_BYTES, checkAttachment } from './attachment.ts';
+import { ATTACH_MAX_BYTES } from './attachment.ts';
+import { checkStored } from './project-files.ts';
 
 export interface BitrixReply {
   result: unknown;
@@ -10,10 +11,10 @@ export type BitrixCall = (method: string, params: Record<string, unknown>) => Pr
 export interface CrmAttachment { name: string; data: Buffer }
 
 /** Do not trust a stored object's length: cap consumption as well as allocation. */
-export async function readAttachmentBody(body: unknown, contentLength?: number): Promise<Buffer> {
+export async function readAttachmentBody(body: unknown, contentLength?: number, limit = ATTACH_MAX_BYTES): Promise<Buffer> {
   const stream = body as { [Symbol.asyncIterator]?: unknown; destroy?: () => void } | null;
   if (!stream || typeof stream[Symbol.asyncIterator] !== 'function') throw new Error('Attachment body is not readable');
-  if (contentLength !== undefined && (!Number.isSafeInteger(contentLength) || contentLength < 1 || contentLength > ATTACH_MAX_BYTES)) {
+  if (contentLength !== undefined && (!Number.isSafeInteger(contentLength) || contentLength < 1 || contentLength > limit)) {
     stream.destroy?.();
     throw new Error('Attachment size is outside the 10 MiB limit');
   }
@@ -22,7 +23,7 @@ export async function readAttachmentBody(body: unknown, contentLength?: number):
   for await (const chunk of body as AsyncIterable<Uint8Array>) {
     if (!(chunk instanceof Uint8Array)) throw new Error('Invalid attachment stream chunk');
     size += chunk.byteLength;
-    if (size > ATTACH_MAX_BYTES) throw new Error('Attachment exceeds 10 MiB');
+    if (size > limit) throw new Error('Attachment exceeds 10 MiB');
     chunks.push(Buffer.from(chunk));
   }
   if (!size || (contentLength !== undefined && size !== contentLength)) throw new Error('Empty or truncated attachment');
@@ -110,7 +111,7 @@ export async function deliverBitrixAttachment(options: AttachmentDeliveryOptions
   };
   const uploadValue = async () => {
     const file = await options.loadAttachment();
-    const checked = checkAttachment(file.name, file.data, false);
+    const checked = checkStored(file.name, file.data);
     if (!checked.ok) throw new Error('Stored attachment failed file validation');
     return [{ fileData: [checked.name, file.data.toString('base64')] }];
   };

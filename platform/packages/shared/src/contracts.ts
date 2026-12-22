@@ -115,6 +115,7 @@ export interface SearchResponse {
 
 /** Ответ на заявку — контракт forms.js (receipt = request_id формы). */
 export interface LeadResponse {
+  attachmentsAccepted?: number;
   ok: boolean;
   message: string;
   receipt?: string;

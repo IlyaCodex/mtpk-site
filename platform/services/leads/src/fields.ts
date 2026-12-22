@@ -64,7 +64,7 @@ export function parseLead(f: Fields, cookies: Record<string, string> = {}): Lead
     phone: clean(f.phone, 32),
     name: clean(f.name, 120),
     email: clean(f.email, 160),
-    task: clean(f.task, 2000),
+    task: clean(f.task, 16000),
     source: clean(f.source, 300),
     consent: clean(f.consent, 32),
     requestId: clean(f.request_id, 64),
