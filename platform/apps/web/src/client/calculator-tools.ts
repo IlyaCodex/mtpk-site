@@ -29,6 +29,7 @@ const modules = {
   ducts: () => import('./ducts').then((m) => m.initDucts),
   cooling: () => import('./cooling').then((m) => m.initCooling),
   transformers: () => import('./transformers').then((m) => m.initTransformerCalculator),
+  chemistry: () => import('./chemistry').then((m) => m.initChemistry),
 };
 
 async function loadPanel(tab: HTMLAnchorElement) {
@@ -42,7 +43,7 @@ async function loadPanel(tab: HTMLAnchorElement) {
   if (!element) throw new Error('На странице нет формы расчёта');
   const sheets = [...source.content.querySelectorAll('link[rel="stylesheet"]')]
     .map((link) => link.getAttribute('href') ?? '')
-    .filter((url) => /^\/(?:assets\/tpl\/(?:ducts|cooling|engineering|transformers)-[\w-]+|css\/inline-extracted\/inline-[\w-]+)\.css(?:\?r=[a-f0-9]+)?$/.test(url));
+    .filter((url) => /^\/(?:assets\/tpl\/(?:ducts|cooling|engineering|transformers|chemistry)-[\w-]+|css\/inline-extracted\/inline-[\w-]+)\.css(?:\?r=[a-f0-9]+)?$/.test(url));
   if (!sheets.some((url) => url.startsWith('/assets/tpl/' + name + '-'))) throw new Error('Нет стилей инструмента');
   await Promise.all(sheets.map(stylesheet));
   element.querySelectorAll('script, .crumbs').forEach((el) => el.remove());
@@ -111,12 +112,14 @@ export function toolPanels(section: HTMLElement) {
     if (active === panel) return;
     // В отдельных инструментах есть одноимённые поля, диалоги и печатные формы.
     // Держим в документе только выбранную форму, сохраняя значения и саму 3D-сцену.
-    if (active) mounted.get(active)?.remove();
+    // Снятие iframe из DOM сбрасывает введённые значения и фоновый расчёт.
+    if (active && active.dataset.toolPanel !== 'himiya') mounted.get(active)?.remove();
     active = panel;
     if (!panel || !(tab instanceof HTMLAnchorElement)) return;
     const host = mounted.get(panel);
-    if (host) panel.replaceChildren(host);
-    else void mount(tab, panel);
+    if (host) {
+      if (host.parentElement !== panel) panel.replaceChildren(host);
+    } else void mount(tab, panel);
   }
   return { show, address };
 }

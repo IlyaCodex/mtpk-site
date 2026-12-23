@@ -65,6 +65,8 @@ ready(() => {
   // вошли в админку — панель администратора (модуль грузится только им)
   if (/(?:^|;\s*)mtpk_bar=1/.test(document.cookie)) void import('./admin-bar').then((m) => m.mountAdminBar());
   // Автономные инструменты загружаются только на своих страницах.
+  const chemistry = document.querySelector<HTMLElement>('.chem-tool');
+  if (chemistry && !chemistry.closest('[data-tool-panel]')) void import('./chemistry').then((m) => m.initChemistry(chemistry));
   const ducts = document.querySelector<HTMLElement>('.duct-tool');
   if (ducts && !ducts.closest('[data-tool-panel]')) void import('./ducts').then((m) => m.initDucts(ducts));
   const cooling = document.querySelector<HTMLElement>('.cool-tool');
