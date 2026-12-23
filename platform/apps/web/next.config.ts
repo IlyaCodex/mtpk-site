@@ -64,6 +64,7 @@ const nextConfig: NextConfig = {
         { source: '/og/:path*', destination: `${MEDIA}/og/:path*` },
         // ассеты Практикума — из медиасервиса, сами статьи (HTML-документы) — API-маршрут
         { source: '/praktikum/:path(.+\\.(?:css|js|webp|png|jpe?g|svg|gif|avif|woff2?|pdf))', destination: `${MEDIA}/praktikum/:path` },
+        { source: '/kalkulyatory/raschet-shihty', destination: '/api/charge-calculator' },
         { source: '/praktikum', destination: '/api/praktikum' },
         { source: '/praktikum/:path*', destination: '/api/praktikum/:path*' },
         { source: '/sitemap-index.xml', destination: '/api/sitemap?part=index' },

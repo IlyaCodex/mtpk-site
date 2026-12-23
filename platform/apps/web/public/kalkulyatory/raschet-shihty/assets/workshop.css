@@ -1,0 +1,183 @@
+/* Рабочее место металлурга */
+.workTitle,#steps,.stockBar,.lotTools,.saved,.factRow,.ticketSum,.ticketLine,.mark,#quickOrder,#moveStep,.variant>div,#vessel .vesselData>div,.furnace{display:flex;align-items:center;gap:12px}
+.workTitle,#steps,.lotTools,.saved,.factRow,.ticketSum,.variant>div,#vessel .vesselData>div{justify-content:space-between}
+.workTitle,.stockBar,.saved,.lotTools,#quickOrder{flex-wrap:wrap}
+.workTitle{gap:14px}
+.lead{margin:7px 0 18px}
+.level{border-radius:7px}
+.level button{padding:8px 16px;min-height:42px}
+.toolbar{margin-bottom:12px}
+.commands{gap:17px}
+#steps{position:relative;gap:0;margin:5px 0 15px;border-block:1px solid #c6d9e0;scroll-margin-top:10px}
+#steps button{flex:1;background:transparent;border:none;border-radius:0;min-height:55px;border-bottom:3px solid transparent;gap:10px;font-size:15px;color:#506773;font-weight:550}
+#steps button b{display:inline-grid;place-items:center;min-width:25px;height:25px;border-radius:50%;border:1px solid #81a1ae;font-size:13px;font-weight:600}
+#steps button[aria-current]{border-color:var(--blue);color:var(--blue);font-weight:700}
+#steps button[aria-current] b{background:var(--blue);border-color:var(--blue);color:white}
+#steps button:hover{background:#e4eff2}
+#steps button:focus-visible,.mark input:focus-visible,.ticketLine input:focus-visible{outline:3px solid #de8b19}
+.quick :is(#jump,#peek,#toFeeds,#back,#toStage),.quick #params label:has(#goal),.quick #materials>.hint:first-of-type,.quick[data-page="4"] #operator,.quick[data-page="3"] #compare,.quick #order .orderFoot:has(#stageNote:empty),.lotQuick{display:none}
+#furnaceData{margin-top:14px}
+#tool:not(.quick) .fastTol{display:none}
+.quick #params:has(.fastTol) label.full:has(#process){grid-column:auto}
+.quick #params:has(.fastTol) label:has(#variant):nth-child(7){grid-column:1/-1}
+#tool:not(.quick) #params label:has(#goal){grid-column:auto}
+@media(max-width:540px){
+ .quick #params:has(.fastTol) label.full:has(#process){grid-column:1/-1}
+ .quick .fastTol{grid-column:1/-1!important}
+}
+#quickOrder{gap:8px 18px;margin-top:5px}
+#moveStep{justify-content:flex-end;margin:15px 0}
+#moveStep button{min-height:48px;min-width:105px;font-size:15px}
+#moveStep button.primary{min-width:200px}
+.quick .box{margin-top:0}
+.quick #order+#spec{margin-top:12px}
+#vessel{overflow:hidden;background:white;min-width:0;border:1px solid var(--line);border-radius:13px;overflow-wrap:anywhere}
+.furnace{background:#143b4b;color:#e6f4f7;padding:22px 15px 22px 26px;min-height:235px;justify-content:space-between;gap:0}
+.furnace>div{min-width:0;flex:1}
+.furnace strong{display:block;font-size:clamp(28px,3vw,43px);line-height:1.1;color:white;letter-spacing:-.04em;margin:8px 0 2px;font-variant-numeric:tabular-nums}
+.furnace small{font-size:22px}
+.kilnLabel{font-weight:620;font-size:19px;color:#ffce88}
+.capacityText{margin-top:20px;font-size:13px;color:#c3dce4}
+.capacityText.excess{color:#ffc176;font-weight:690}
+.crucible{width:44%;max-width:210px;display:block}
+.vesselData{padding:16px var(--pad) 19px}
+.vesselData>div{padding:8px 0 10px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.vesselData b{font-size:18px;font-variant-numeric:tabular-nums}
+.vesselData p{margin-top:11px;color:var(--soft);font-size:13px}
+#vessel .vesselData .refExamples{border:0;padding:10px 0 0;justify-content:flex-start;gap:20px}
+.stockBar{gap:7px 10px;margin-top:14px}
+.stockBar button,#spectrum,.lotTools button{font-size:13px;padding:7px 12px}
+.stockBar button.quiet{padding:4px 0}
+#spectrum{margin:12px 0 0}
+#supplyNote,.notice{padding:12px;background:#fff4df;color:#744700;font-size:13px;border-left:3px solid #d4912c;overflow-wrap:anywhere;margin-top:12px}
+.lotTools{align-items:flex-end;margin:10px 0;gap:8px}
+.lotTools label{flex:1;min-width:min(175px,100%)}
+.lotTools select{font-size:13px;min-height:40px}
+.quick .lotQuick{display:block}
+.quick .lot[data-open=false] .lotFull{display:none}
+.quick .lotQuick button{padding:0;justify-content:space-between;width:100%;text-align:left;color:var(--blue);border:0;background:none;gap:6px}
+.quick .lotQuick button span:first-child{display:grid;color:var(--ink);min-width:0;overflow-wrap:anywhere;font-size:15px}
+.quick .lotQuick button span:last-child{font-size:13px}
+.lotQuick small{font-size:13px;color:var(--soft);font-weight:450;margin-top:4px;white-space:normal}
+.lot[data-open=true] .lotFull{margin-top:10px}
+.lot[data-open=true] button[data-ui=expand] span:last-child{font-size:0}
+.lot[data-open=true] button[data-ui=expand] span:last-child:after{content:'Свернуть';font-size:13px}
+#variants,#weigh{scroll-margin-top:16px}
+.variant{border:1px solid #c9dbe2;border-radius:8px;padding:14px 16px;margin:14px 0;overflow-wrap:anywhere}
+.variant h3{font-size:17px}
+.variant p,.variant summary,#workPanel p{font-size:13px;line-height:1.5;margin-top:7px}
+.variant.chosen{border-color:#349361;background:#f2faf5}
+.variant.locked{background:#f4f6f7;color:#536874}
+.variant summary{color:var(--blue);font-weight:600}
+.variant button{padding:6px 13px;min-height:35px;flex:none;white-space:nowrap}
+.variant h3{min-width:0}
+.variant .vNumbers b{overflow-wrap:anywhere}
+.variant .vNumbers{margin-top:12px;flex-wrap:wrap;justify-content:flex-start;gap:8px}
+.vNumbers span{flex:1;min-width:68px;font-size:12px;color:var(--soft)}
+.vNumbers b{display:block;font-size:16px;line-height:1.5;color:var(--ink);font-variant-numeric:tabular-nums}
+.ticket{overflow-wrap:anywhere}
+.ticket>.split strong,.ticketSum strong{font-size:22px}
+.ticket>p{margin:8px 0;font-size:14px}
+.ticketLine,.ticketSum{padding:15px 0;border-bottom:1px solid var(--line);break-inside:avoid}
+.ticketLine span{flex:1;min-width:0;font-size:17px;color:var(--ink);font-weight:560}
+.ticketLine strong,.ticketSum strong{font-variant-numeric:tabular-nums;font-size:21px;text-align:right;max-width:50%}
+.ticketSum{font-size:17px;color:var(--blue)}
+.mark input,.ticketLine input{padding:0;width:22px;height:22px;min-height:22px;flex:0 0 22px;margin:0;accent-color:#207241}
+.ticketLine:has(:checked) span{color:#28754d;text-decoration:line-through}
+.mark,.mark span{font-size:14px;font-weight:570;margin:0;overflow-wrap:anywhere;cursor:pointer}
+#workPanel{width:min(680px,95vw);overscroll-behavior:contain;overflow-wrap:anywhere}
+#workPanel .split{gap:5px}
+#workPanel h3,#workPanel label,#workPanel #applyAssay{margin-top:14px}
+#workPanel .mark{margin:10px 0 5px}
+#workPanel .stick{position:sticky;bottom:calc(0px - var(--pad));background:white;border-top:1px solid var(--line);padding:12px 0}
+#workPanel input[type=file]{font-size:14px;padding:8px 7px}
+#workPanel textarea{width:100%;padding:10px;border:1px solid #a7c4ce;border-radius:7px}
+#workPanel .stockItem,#workPanel .saved,#workPanel .factRow{padding:12px 0 15px;border-bottom:1px solid #d6e2e7}
+.stockItem>.quiet{margin-top:5px}
+.saved>div{flex:1;min-width:min(155px,100%)}
+.factRow>div:first-child{flex:1}
+.factRow>div:last-child{width:34%;max-width:180px}
+#workPanel .factRow label{margin-top:0}
+#workPanel .factRow .mark{margin:6px 0 0}
+#workPanel .factRow{padding:9px 0}
+#workPanel .factRow p{margin:3px 0 0}
+#workPanel .factRow b{font-size:14px}
+#workPanel #sendTrim{margin-top:7px}
+.triple{display:grid;grid-template-columns:1fr 1fr 1.45fr;gap:10px}
+.triple>*{min-width:0}
+.readings{display:flex;gap:7px;flex-wrap:wrap;margin:13px 0}
+.readings>div{background:#edf6f8;padding:7px 10px;font-variant-numeric:tabular-nums;color:#164b59}
+#workPanel .bad{margin:12px 0;padding:13px}
+.actions #compare,.actions #operator{color:var(--blue)}
+#workPanel p.hint{margin-top:6px}
+#output .actions button{min-height:40px}
+@media(max-width:990px){
+ .workTitle{align-items:start}
+ .quick[data-page="1"] #layout{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+ .furnace{padding:20px 14px}
+ .level button{padding:9px}
+ #steps button{font-size:14px}
+ .commands{gap:8px 16px}
+}
+@media(max-width:780px){
+ .quick[data-page="1"] #layout{grid-template-columns:minmax(0,1fr)}
+ .furnace{min-height:155px;padding:16px 20px}
+ .crucible{width:36%;max-width:155px}
+ .level{width:100%}
+ .level button{flex:1;font-size:14px}
+ .commands{display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:1px 8px}
+ .workTitle{gap:10px}
+ .lead{margin:9px 0 13px;font-size:14px}
+ #steps button{min-width:0;gap:5px;font-size:13px}
+ #steps button b{min-width:20px;height:20px;font-size:12px}
+ .quick #order .pair label{grid-column:auto}
+ .quick #order #params label:has(#gradePick),.quick #order #params label:has(#grade),.quick #order #params label:has(#variant){grid-column:1/-1}
+}
+@media(max-width:540px){
+ .commands{gap:0 4px}
+ #steps{margin-bottom:10px}
+ #steps button{flex-direction:column;gap:4px;font-size:12px;min-height:60px;padding:6px 2px}
+ .quick .orderFoot{display:none}
+ .quick #order #params label:has(#process){grid-column:1/-1}
+ .quick #order #params label:has(#target){grid-column:1/-1}
+ .quick #order .pair{gap:9px 10px}
+ .quick #order .pair label>span{font-size:12px}
+ .quick #order .pair label.full{grid-column:1/-1}
+ #moveStep button.primary{flex:1;min-width:0}
+ #moveStep button{font-size:14px;min-width:72px;padding:9px 8px}
+ .level button{min-height:42px;font-size:13px;padding:9px 5px}
+ #quickOrder{gap:6px 12px}
+ .lotTools{align-items:end}
+ .lotTools button,.lotTools label{flex-basis:100%}
+ .variant{padding:10px}
+ .variant h3{font-size:15px}
+ .vNumbers b{font-size:14px}
+ .variant .vNumbers{gap:7px}
+ .ticketLine{gap:8px}
+ .ticketLine span{font-size:14px}
+ .ticketLine strong,.ticketSum strong{font-size:17px}
+ .triple{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .triple label:last-child{grid-column:1/-1}
+ #workPanel .stick{bottom:-14px}
+ .stockBar button:not(.quiet){flex:1 1 auto}
+ .stockBar{gap:7px}
+ .factRow{gap:7px}
+ .factRow .mark{font-size:12px}
+}
+@media(max-width:360px){
+ .commands{grid-template-columns:1fr 1fr}
+ .level button{font-size:12px}
+ .quick #order #params label,.quick #order .pair label.full{grid-column:1/-1}
+ .quick #furnaceData{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .variant>div{gap:6px}
+ .vNumbers b{font-size:13px}
+ .ticketLine strong{font-size:15px}
+}
+@media print{
+ #print .ticketLine{display:flex;border-bottom:1px solid #9db4be;padding:10px 0}
+ #print .ticketLine strong,#print .ticketSum strong{font-size:16pt}
+ #print .ticketLine span{font-size:14pt}
+ #print .ticketSum{break-inside:avoid}
+ #print .ticket .notice{background:white;border:1px solid #9c4810}
+}
+
