@@ -12,6 +12,7 @@ export type ClientModule =
   | 'stock'
   | 'spare'
   | 'doc-bar'
+  | 'charge-counter'
   | 'holiday-fx'
   | 'core.css'
   | 'core-end.css'

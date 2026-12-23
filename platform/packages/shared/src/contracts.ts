@@ -12,6 +12,8 @@ export const calculatorNames = {
   hts: 'Смеси ХТС',
   induction: 'Индукционный нагрев',
   ducts: 'Воздуховоды',
+  chemistry: 'Химический калькулятор',
+  metallurgy: 'Калькулятор металлурга',
   cable: 'Падение напряжения в кабеле',
 } as const;
 export type CalculatorId = keyof typeof calculatorNames;

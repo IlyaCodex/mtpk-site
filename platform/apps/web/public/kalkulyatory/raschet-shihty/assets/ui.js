@@ -727,6 +727,7 @@ function refresh(changed=''){
   }
   if(!result&&v.pick)$('result').insertAdjacentHTML('afterbegin',pickedPanel(null));
   ['excel','paper','handover'].forEach(id=>button(id,!result));
+  if(result)document.dispatchEvent(new Event('charge:calculated'));
   show('handover',plan());button('adopt',false);
   updateWorkshop(changed);
   $('output').classList.toggle('short',$('output').offsetHeight<innerHeight-22);
@@ -2858,6 +2859,7 @@ function draw17(){
   const calc=ok&&hasGrade&&!live?get17(v,t,pick===-1,bare):{};
   const study=model&&hasGrade&&ok?custom18(v,st,model):null;
   const q=study?study.q:st.own&&st.order?st.order:calc.q;
+  if(hasGrade&&ok&&(q||live))document.dispatchEvent(new Event('charge:calculated'));
   const named=iron&&a?esc(rolesFor(v).map(k=>a[k+'Name']).filter(Boolean).join(' + ')):'';
   if(hasGrade&&ok){
     if(duct)content+=chooseMethod18(v,st);
@@ -3950,7 +3952,7 @@ function fullRun(){
   }
   if(!selectedRows(v).length){wantRun=true;return catalog();}
   if(advice){wantRun=true;focusOn('live');$('live').querySelector('button')?.focus({preventScroll:true});return;}
-  if(result)return overview();
+  if(result){document.dispatchEvent(new Event('charge:calculated'));return overview();}
   if(!$('coach').hidden)return focusOn('coach');
   if(problem&&$(problem)?.offsetWidth)return focusOn(problem);
   focusOn('live');
@@ -4856,6 +4858,7 @@ function refresh20(focus){
   const b=all.results.find(x=>x.key===a.wall)||all.results[0];
   const s=sheet20={title,all,b,a};
   const good=!b.error&&!b.rejected;
+  if(good)document.dispatchEvent(new Event('charge:calculated'));
   const undo=a.undo.length?navButton('back20','Отменить замену','quiet'):'';
   const issue=b.error||(!good?'Нет пересечения по '+b.controls.filter(x=>x.state==='low'||x.state==='high').map(x=>M.names[x.id].toLowerCase()+' ('+(x.state==='low'?'ниже':'выше')+')').join(', ')+'. Измените сырьё или параметры обработки.':'');
   const key=navButton('jump20',all.results.length>1?'Толщина стенки':'Диапазон толщины','quiet','data-dest="groups20"');
@@ -5521,6 +5524,7 @@ function solve22(v,focus=true){
       if(focus){store22(v);$('answerLab22').scrollIntoView({block:'nearest'});}return;
     }
     const s=v.solution=M.adjust22(v.j,v.d,v.trial);
+    document.dispatchEvent(new Event('charge:calculated'));
     html('answerLab22','<h3>Проверка доводки</h3>'+
       (s.quantities.some(x=>K.n(x)>0)?many22(s.lots,(lot,i)=>line22(lot.name,s.quantities[i]+' кг')):note22('По проверенным элементам добавки не нужны.'))+
       (s.total==null?'':line22('Добавки',f(s.total,2)+' ₽'))+
@@ -5537,6 +5541,7 @@ function update22(changed=false){
   for(const el of $('desk22').querySelectorAll('[aria-invalid]'))el.removeAttribute('aria-invalid');
   try{
     const t=v.t=M.forecast22(j,d);
+    document.dispatchEvent(new Event('charge:calculated'));
     try{v.trial=M.probe22(j,d);v.labError='';}
     catch(e){v.labError=e.message;}
     if(v.tab===1){
@@ -5880,6 +5885,7 @@ function run21(){
   set('source21',v.preset<0?'Ваши массы · общие для трёх вариантов':j.quick?'Из подбора · '+(v.preset?'больше':'меньше')+' шихты · один набор для всех вариантов':'Из расчёта · одинаково для всех вариантов');
   try{
     v.out=calc21(v);
+    document.dispatchEvent(new Event('charge:calculated'));
     const x=v.out[0],tot='В печь '+f(x.furnace,3)+' кг'+(x.ladle>0?'  ·  в ковш '+f(x.ladle,3)+' кг':'');
     set('fixedInfo21',tot);set('total21',f(x.furnace+x.ladle,3)+' кг');
     html('answer21',result21(v));html('math21',explain21(v));
@@ -6452,6 +6458,7 @@ function calculate31(scroll=false){
   }else{
    a.res=M.solve31(j,t);
    body=result31(j,a.res);
+   document.dispatchEvent(new Event('charge:calculated'));
   }
  }catch(e){
   if(e.field)$('eco-'+e.field)?.setAttribute('aria-invalid','true');

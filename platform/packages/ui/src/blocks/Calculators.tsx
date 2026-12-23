@@ -26,6 +26,23 @@ const ducts: ToolTab = { id: 'ducts', hash: 'vozduhovody', label: 'Кальку�
 const transformers: ToolTab = { id: 'transformers', hash: 'transformatory', label: 'Трансформаторы', href: '/kalkulyatory/podbor-transformatora/' };
 const chemistry: ToolTab = { id: 'chemistry', hash: 'himiya', label: 'Химический калькулятор', href: '/kalkulyatory/himicheskiy-kalkulyator/' };
 
+const symbols = {
+  metal: 'M3 7 12 2l9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
+  cooling: 'M12 2v20M3.34 7l17.32 10M3.34 17l17.32-10M9 4l3 3 3-3M9 20l3-3 3 3M4 11l4-1-1-4M20 13l-4 1 1 4M7 18l1-4-4-1M17 6l-1 4 4 1',
+  melt: 'M13 2c1 6-6 7-4 12-2-1-3-3-3-5-5 8 1 13 6 13s9-4 7-11c-1 2-2 3-3 3 2-6-2-10-3-12Z',
+  shot: 'M3 5h6l3 3-3 3H3zM6 11v8h3v-8M15 8h.2M18 5h.2M18 11h.2M21 2h.2M21 8h.2M21 14h.2',
+  hts: 'm2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5',
+  induction: 'M3 5h4c4 0 4 14 0 14S3 5 9 5h6c6 0 6 14 2 14s-4-14 0-14h4M12 5c-3 0-3 14 0 14h9',
+  ducts: 'M3 3h9a9 9 0 0 1 9 9v9h-7v-9a2 2 0 0 0-2-2H3zM7 3v7M14 17h7M13.5 10.5l5-5',
+  transformers: 'M3 4h2a2 2 0 0 1 0 4 2 2 0 0 1 0 4 2 2 0 0 1 0 4 2 2 0 0 1 0 4H3M10 3v18m4-18v18M21 4h-2a2 2 0 0 0 0 4 2 2 0 0 0 0 4 2 2 0 0 0 0 4 2 2 0 0 0 0 4h2',
+  chemistry: 'M9 3h6M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M7 15h10',
+  metallurgy: 'M3 6l3 12h12l3-12-4 2H7zM3 6l4-3h10l4 3M9 18v3h6v-3M4 12h16',
+};
+
+function ToolSymbol({ id }: { id: keyof typeof symbols }) {
+  return <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={symbols[id]} /></svg>;
+}
+
 type Equipment = NonNullable<CalculatorsBlock['equipment']>[CalcId];
 
 /** Модели по группам выбора (порядок — как пришли из каталога). */
@@ -286,7 +303,7 @@ export function Calculators({ block, ctx }: { block: CalculatorsBlock; ctx: Rend
         <div className="calc__head">
           {block.head.eyebrow && <Inline as="span" className="calc__eyebrow" html={block.head.eyebrow} />}
           <Inline as="h1" className="calc__title" html={title} />
-          {block.head.lead && <Inline as="p" className="calc__lead" html={block.head.lead} />}
+          {block.head.lead && !block.head.lead.includes('class="charge-link"') && <Inline as="p" className="calc__lead" html={block.head.lead} />}
         </div>
         {!standalone && (
           <div className="calc__nav">
@@ -307,7 +324,8 @@ export function Calculators({ block, ctx }: { block: CalculatorsBlock; ctx: Rend
                       data-tab={hash}
                       data-tool={id}
                     >
-                      {label}
+                      <ToolSymbol id={id} />
+                      <span>{label}</span>
                     </a>
                   );
                 }
@@ -330,11 +348,19 @@ export function Calculators({ block, ctx }: { block: CalculatorsBlock; ctx: Rend
                     tabIndex={i === 0 ? 0 : -1}
                     data-tab={def.hash}
                   >
-                    {def.tab}
+                    <ToolSymbol id={id} />
+                    <span>{def.tab}</span>
                   </button>
                 );
               })}
             </div>
+            {metal !== -1 && (
+              <a href="/kalkulyatory/raschet-shihty/" className="calc__tab calc__charge" title="Расчёт шихты и присадок">
+                <ToolSymbol id="metallurgy" />
+                <span>Калькулятор металлурга</span>
+                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 13 13 3M4 3h9v9" /></svg>
+              </a>
+            )}
           </div>
         )}
         {tabs.map((tab, i) =>

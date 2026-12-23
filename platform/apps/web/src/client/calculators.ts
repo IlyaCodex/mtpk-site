@@ -212,21 +212,6 @@ function initSection(section: HTMLElement) {
   }
   const picker = $('#uh-picker', section);
   let induction: Promise<() => void> | undefined;
-  // Горизонтальная лента на телефоне. Прокручиваем только навигацию, без скачка страницы.
-  const revealTab = (tab: HTMLElement) => {
-    const row = tab.parentElement!;
-    if (row.scrollWidth <= row.clientWidth) return;
-    const center = tab.getBoundingClientRect().left - row.getBoundingClientRect().left + tab.offsetWidth / 2;
-    row.scrollLeft += center - row.clientWidth / 2;
-  };
-  if (tabs.length && tabs.some((tab) => tab.dataset.tool)) {
-    const row = tabs[0].parentElement!;
-    const observer = new ResizeObserver(() => {
-      const current = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
-      if (current) revealTab(current);
-    });
-    observer.observe(row);
-  }
   const select = (tab: HTMLElement, focus = false) => {
     for (const t of tabs) {
       const on = t === tab;
@@ -237,7 +222,6 @@ function initSection(section: HTMLElement) {
     }
     tools.show(tab);
     if (focus) tab.focus();
-    revealTab(tab);
     if (tab.dataset.tab === 'metalla') showMetal();
     if (picker && tab.dataset.tab === 'induction') {
       induction ??= import('./induction').then(({ initInduction }) => initInduction(picker));
@@ -258,7 +242,7 @@ function initSection(section: HTMLElement) {
       e.preventDefault();
       activate(t);
     });
-    // стрелки — соседняя вкладка, Home/End — первая и последняя
+    // По вертикали переходим в соседний ряд той же сетки.
     t.addEventListener('keydown', (e) => {
       if (e.key === ' ' && t.matches('a')) {
         e.preventDefault();
@@ -266,7 +250,12 @@ function initSection(section: HTMLElement) {
         return;
       }
       const i = tabs.indexOf(t);
+      const columns = tabs.filter(tab => tab.offsetTop === tabs[0].offsetTop).length;
       const moves: Record<string, number> = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 };
+      if (columns < tabs.length) {
+        moves.ArrowDown = i + columns < tabs.length ? i + columns : i % columns;
+        moves.ArrowUp = i >= columns ? i - columns : i + Math.floor((tabs.length - 1 - i) / columns) * columns;
+      }
       const to = moves[e.key];
       if (to === undefined) return;
       e.preventDefault();

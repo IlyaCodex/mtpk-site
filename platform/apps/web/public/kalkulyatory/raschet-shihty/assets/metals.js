@@ -1778,6 +1778,7 @@ function launch28(key='main',expand=false,preferred=data().choice,maintain=false
    idx27=choice28(group,preferred);z.choice=idx27;
    baseline28(z,group,idx27);
    show27(maintain);
+ if(activeResult)document.dispatchEvent(new Event('charge:calculated'));
    if(expand&&$('mixCompare28')){$('mixCompare28').open=true;($('nfAnswer26').querySelector('.offer30:not(.failed30)')||$('mixCompare28')).scrollIntoView({block:'start'})}
    else jumpResult28();
  }catch(err){report27(err.message||'Проверьте введённые данные.');jumpResult28()}

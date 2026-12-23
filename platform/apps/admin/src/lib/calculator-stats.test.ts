@@ -11,6 +11,21 @@ const rows: DailyCount[] = [
 ];
 const today = '2027-01-03';
 
+test('химия и шихта имеют независимые ряды, расчёты металла не смешиваются с шихтой', () => {
+  const counts: DailyCount[] = [
+    ...rows,
+    { day: '2026-12-29', calculator: 'chemistry', count: 2 },
+    { day: today, calculator: 'chemistry', count: 1 },
+    { day: today, calculator: 'metallurgy', count: 4 },
+  ];
+  const { tools } = calculatorStats(counts, today);
+  assert.deepEqual(tools.find(t => t.id === 'chemistry'), { id: 'chemistry', day: 1, week: 3, month: 1, total: 3 });
+  assert.equal(tools.find(t => t.id === 'metal')?.total, 10);
+  for (const period of ['day', 'week', 'month'] as const) {
+    assert.equal(history(counts, today, period, 'metallurgy').at(-1)?.count, 4);
+  }
+});
+
 test('неделя с понедельника пересекает Новый год, месяц и день считаются отдельно', () => {
   const { totals, tools } = calculatorStats(rows, today);
   assert.deepEqual(totals, { day: 8, week: 18, month: 15, total: 19 });

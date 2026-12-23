@@ -44,6 +44,7 @@ const ENTRIES: Record<string, string> = {
   spare: 'src/client/spare.ts',
   // панель администратора на страницах-документах (Практикум) — без общего модуля site
   'doc-bar': 'src/client/doc-bar.ts',
+  'charge-counter': 'src/client/charge-counter.ts',
   // эффект праздничной обложки главной (снег, искры…) — только в дни праздника
   'holiday-fx': 'src/client/holiday-fx.ts',
   // карта без рекламы (Leaflet, OpenStreetMap): страницы с блоком data-free-map
