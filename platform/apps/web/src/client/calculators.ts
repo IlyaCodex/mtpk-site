@@ -34,6 +34,8 @@ function initPanel(panel: HTMLElement, equipment: Equipment[]) {
   const model = $<HTMLSelectElement>('[data-calc-equipment]', panel);
   let displayed: Equipment | undefined;
   let state: State = 'example';
+  const contact = $('[data-calc-contact]', panel);
+  const actions = $$<HTMLButtonElement>('[data-card-quote], [data-calc-save], [data-calc-print]', panel);
 
   const read = (): CalcValues => {
     const values: CalcValues = {};
@@ -56,7 +58,7 @@ function initPanel(panel: HTMLElement, equipment: Equipment[]) {
     for (const el of $$('[data-notice]', panel)) el.hidden = el.dataset.notice !== state;
   }
 
-  function render() {
+  function render(record = true) {
     const values = read();
     // поля и единицы по выбору: режим энергии плавки, база программы дроби
     for (const f of $$('[data-when]', form)) {
@@ -74,6 +76,8 @@ function initPanel(panel: HTMLElement, equipment: Equipment[]) {
       $('input', box)?.setAttribute('aria-invalid', String(bad));
     }
     panel.classList.toggle('is-invalid', !result.ok);
+    for (const action of actions) action.disabled = !result.ok;
+    contact?.setAttribute('aria-disabled', String(!result.ok));
     $('[data-calc-invalid]', panel)!.hidden = result.ok;
     for (const out of $$<HTMLOutputElement>('output[data-out]', panel)) {
       out.textContent = result.ok ? formatNumber(result.values[out.dataset.out!] ?? 0, Number(out.dataset.digits ?? 3), lang()) : '—';
@@ -105,7 +109,8 @@ function initPanel(panel: HTMLElement, equipment: Equipment[]) {
     const specs = e && text($(`[data-calc-facts-src] [data-i="${equipment.indexOf(e)}"]`, panel));
     showCard(panel, e && { ...e, group: chosen() ? e.group : 'Пример из каталога · ' + e.group, specs: specs || '' });
     showState();
-    recordCalculation(result.ok);
+    if (record) recordCalculation(result.ok);
+    return result.ok;
   }
 
   /** Модель из каталога: её паспортные значения в поля; удельный расход печи — для выбранного сплава. */
@@ -178,15 +183,32 @@ function initPanel(panel: HTMLElement, equipment: Equipment[]) {
     return lines.join('\n');
   }
 
-  $('[data-calc-save]', panel)?.addEventListener('click', () => saveCalculation(def.hash, summary()));
-  $('[data-calc-print]', panel)?.addEventListener('click', () => window.print());
+  // Повторно читаем поля, включая значения, восстановленные браузером без input.
+  // Повторная проверка не должна увеличивать счётчик расчётов.
+  function readyForTransfer() {
+    if (render(false)) return true;
+    $<HTMLInputElement>('[data-field].is-invalid input', form)?.focus();
+    return false;
+  }
+  $('[data-calc-save]', panel)?.addEventListener('click', () => {
+    if (readyForTransfer()) saveCalculation(def.hash, summary());
+  });
+  $('[data-calc-print]', panel)?.addEventListener('click', () => {
+    if (readyForTransfer()) window.print();
+  });
   $('[data-card-quote]', panel)?.addEventListener('click', () => {
-    if (displayed)
+    if (readyForTransfer() && displayed)
       transferCalculation(`Прошу рассчитать стоимость ${displayed.name}. ${new URL(displayed.url, location.origin).href}\n\n${summary()}`);
   });
-  $('[data-calc-contact]', panel)?.addEventListener('click', (ev) => {
+  contact?.addEventListener('click', (ev) => {
+    if (!readyForTransfer()) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      return;
+    }
     if (!document.getElementById('leadgen')) return;
     ev.preventDefault();
+    ev.stopPropagation();
     transferCalculation(summary());
   });
 

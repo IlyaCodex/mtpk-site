@@ -126,6 +126,7 @@
 .calc__invalid { margin: var(--sp-4) 0 0; font-size: 13px; color: var(--red-600); }
 .calc__invalid[hidden] { display: none; }
 .calc__panel.is-invalid .calc__out { opacity: 0.45; }
+.calc__panel.is-invalid :is(.calc__contact[aria-disabled=true], button:disabled) { opacity: .58; cursor: not-allowed; }
 .calc__actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-6); }
 .calc__contact,
 .calc__catalog { display: inline-flex; align-items: center; gap: 6px; margin-top: var(--sp-4); font-size: 14px; font-weight: var(--fw-semibold); color: var(--text-brand); text-decoration: none; }

@@ -90,12 +90,13 @@ function Field({ id, field, currency, values }: { id: CalcId; field: CalcField; 
           min={field.min}
           max={field.max}
           defaultValue={values[field.key] as number}
+          aria-describedby={`${inputId}-error`}
           title={field.hint}
           required
         />
         <Unit field={field} currency={currency} values={values} />
       </span>
-      <small className="calc__error" hidden>
+      <small className="calc__error" id={`${inputId}-error`} hidden>
         {/* пределы — до 4 знаков после запятой: у массы шихты минимум 0,0001 т, с тремя знаками он выглядел бы нулём */}
         Допустимо: <span>{formatNumber(field.min, 4)}</span> – <span>{formatNumber(field.max, 4)}</span>
         {field.integer && <span className="calc__error-int"> · целое число</span>}

@@ -135,34 +135,6 @@ function initTransformerPreview(root: HTMLElement): void {
   }
 }
 
-/** Справочные размеры задаются для типа и мощности, не для отдельной серии. */
-function initTransformerSizes(): void {
-  const select = $<HTMLSelectElement>('select[data-tx-size]');
-  const table = select?.closest('table');
-  if (!select || !table) return;
-  const choose = (key: string) => {
-    const option = Array.from(select.options).find((o) => o.value === key);
-    if (!option) return;
-    select.value = key;
-    for (const field of ['dimensions', 'weight', 'oil']) {
-      const output = $(`[data-tx-value="${field}"]`, table);
-      if (output) output.textContent = option.dataset[field] ?? '—';
-    }
-  };
-  select.addEventListener('change', () => choose(select.value));
-  for (const link of $$<HTMLAnchorElement>('a[data-tx-size-key]')) {
-    link.addEventListener('click', () => choose(link.dataset.txSizeKey!));
-  }
-  const url = new URL(location.href);
-  const power = url.searchParams.get('power');
-  if (power) {
-    const series = url.searchParams.get('ref')?.split(':')[0];
-    const option = Array.from(select.options).find((o) =>
-      o.dataset.kva === power && (!series || o.dataset.series?.split(' ').includes(series)));
-    if (option) choose(option.value);
-  }
-}
-
 /** Заявка с расчёта заполняет общую форму, в том числе при открытии отдельным адресом. */
 function initTransformerLeads(root: HTMLElement): void {
   if (!document.querySelector('#leadgen textarea[name="task"]')) return;
@@ -204,7 +176,6 @@ function initTransformerLeads(root: HTMLElement): void {
 
 export function initTransformers(root: HTMLElement): void {
   if (location.pathname.startsWith('/products/transformatory/')) {
-    initTransformerSizes();
     for (const link of $$<HTMLAnchorElement>('a[href^="/products/transformatory/#"]', root)) {
       if (legacyTarget.test(link.hash)) link.href = calculatorAddress(link.hash, link.search);
     }

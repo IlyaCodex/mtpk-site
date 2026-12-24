@@ -16,8 +16,10 @@ import { initPage, scrollToForm } from './page';
 import { chooseRequest } from './request-modes';
 import { initTheme } from './theme';
 import { initToTop } from './to-top';
+import { initTransformerSizes } from './transformer-sizes';
 
 ready(() => {
+  if (location.pathname.startsWith('/products/transformatory/')) initTransformerSizes();
   initHeader();
   initPage();
   initForms();
