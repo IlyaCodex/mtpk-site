@@ -11,6 +11,7 @@ import { initConsent } from './consent';
 import { ready } from './dom';
 import { initForms } from './forms';
 import { watchIntro } from './foundry-intro';
+import { initHeadingFit } from './heading-fit';
 import { initHeader } from './header';
 import { initPage, scrollToForm } from './page';
 import { chooseRequest } from './request-modes';
@@ -21,6 +22,7 @@ import { initTransformerSizes } from './transformer-sizes';
 ready(() => {
   if (location.pathname.startsWith('/products/transformatory/')) initTransformerSizes();
   initHeader();
+  initHeadingFit();
   initPage();
   initForms();
   if (location.hash === '#request-call') {

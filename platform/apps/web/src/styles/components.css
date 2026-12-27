@@ -1155,3 +1155,31 @@ a.bo-item__value:focus-visible { outline: none; }
 .free-map__pin.is-left { left: auto; right: -11px; flex-direction: row-reverse; padding: 3px 4px 3px 10px; }
 .free-map__pin.is-main .free-map__dot { background: var(--green-500, #4caf50); }
 .free-map .leaflet-popup-content { font-family: var(--font-body); font-size: 13px; line-height: 1.45; margin: 10px 14px; }
+@media (max-width: 767px) {
+  .cat-hero h1.cat-hero__title {
+    font-size: clamp(26px, 8.6vw, 34px);
+    line-height: 1.12;
+  }
+  .cat-hero .breadcrumb { padding-bottom: 24px; }
+  .phero .breadcrumb { padding-top: 16px; }
+  .cat-hero__title, .phero__title, .scard__title { text-wrap: balance; }
+}
+@media (max-width: 479px) {
+  .cat-index .scard-grid { grid-template-columns: minmax(0, 1fr); }
+  .cat-index .scard { flex-direction: row; align-items: center; }
+  .cat-index .scard__cover { flex: 0 0 24%; aspect-ratio: 1; }
+  .cat-index .scard__cover img { inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); }
+  .cat-index .scard__body { padding: 12px 12px 12px 8px; }
+}
+@media (max-width: 359px) {
+  html main:has(> .hero--home) > .equip .equip__grid { grid-template-columns: minmax(0, 1fr); }
+  main:has(> .hero--home) .equip .equip-card .equip-card__cover { aspect-ratio: 2; }
+  main:has(> .hero--home) .stock-show .stock-show__item { min-width: 168px; }
+}
+
+/* При смене ширины замеряем итоговый размер шрифта без промежуточных кадров. */
+@media (max-width: 1023px) {
+  html body :is(h1, main h2, .scard__title, .situation-card__title) {
+    transition-property: color, opacity, transform !important;
+  }
+}
