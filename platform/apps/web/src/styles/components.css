@@ -1179,7 +1179,8 @@ a.bo-item__value:focus-visible { outline: none; }
 
 /* При смене ширины замеряем итоговый размер шрифта без промежуточных кадров. */
 @media (max-width: 1023px) {
-  html body :is(h1, main h2, .scard__title, .situation-card__title) {
+  html body :is(h1, main h2, .scard__title, .situation-card__title),
+  html body :is(h1, main h2, .scard__title, .situation-card__title) :is(em, span, strong) {
     transition-property: color, opacity, transform !important;
   }
 }
