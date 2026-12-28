@@ -5,6 +5,22 @@ import { renderBlocksMarked, renderBlocksToHtml } from './server.ts';
 
 const html = (s: string): Block => ({ type: 'html', html: s });
 
+test('химия и расчёт шихты открываются во вкладках общей страницы', () => {
+  const block: Block = {
+    type: 'calculators', head: { title: 'Калькуляторы расчёта' },
+    tabs: ['metal', 'melt', 'shot', 'hts', 'induction'], currency: '₽', examples: {},
+  };
+  const page = renderBlocksToHtml([block]);
+  assert.equal((page.match(/id="calc-tab-/g) ?? []).length, 10);
+  for (const hash of ['himiya', 'metallurg']) {
+    assert.ok(page.includes(`aria-controls="calc-${hash}"`));
+    assert.ok(page.includes(`aria-labelledby="calc-tab-${hash}"`));
+    assert.ok(page.includes(`data-tool-panel="${hash}"`));
+  }
+  assert.doesNotMatch(page, /href="\/kalkulyatory\/raschet-shihty\//);
+  assert.doesNotMatch(renderBlocksToHtml([{ ...block, tabs: ['metal'] }]), /id="calc-tab-/);
+});
+
 test('метка перед каждым блоком, разметка блоков — как на сайте', () => {
   const blocks = [html('<section class="a"><h2>Заголовок</h2></section>'), html('<p>Абзац</p>')];
   const marked = renderBlocksMarked(blocks, ['0', '1']);

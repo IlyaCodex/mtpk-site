@@ -14,7 +14,8 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
  * Статьи Практикума — в конце списка.
  */
 export async function buildSitemap(): Promise<string> {
-  const all = await listPages();
+  // Документ с расчётом шихты служит источником вкладки, старый адрес перенаправлен.
+  const all = (await listPages()).filter((p) => p.path !== '/kalkulyatory/raschet-shihty/');
   const pages = all
     .filter((p) => p.kind === 'page' && !p.noindex && inSitemap(p.path))
     .sort((a, b) => compareWalkOrder(a.path, b.path));

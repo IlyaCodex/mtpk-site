@@ -33,6 +33,13 @@ const modules = {
 };
 
 async function loadPanel(tab: HTMLAnchorElement) {
+  if (tab.dataset.tool === 'metallurgy') {
+    const { initMetallurgy } = await import('./metallurgy');
+    const host = document.createElement('section');
+    host.className = 'eng-tool charge-tool';
+    host.setAttribute('aria-label', 'Расчёт шихты и присадок');
+    return { host, init: initMetallurgy };
+  }
   const name = tab.dataset.tool as keyof typeof modules;
   const [init, response] = await Promise.all([modules[name](), fetch(tab.href, { mode: 'same-origin', signal: AbortSignal.timeout(20000) })]);
   if (!response.ok) throw new Error('Страница расчёта недоступна');
@@ -113,7 +120,7 @@ export function toolPanels(section: HTMLElement) {
     // В отдельных инструментах есть одноимённые поля, диалоги и печатные формы.
     // Держим в документе только выбранную форму, сохраняя значения и саму 3D-сцену.
     // Снятие iframe из DOM сбрасывает введённые значения и фоновый расчёт.
-    if (active && active.dataset.toolPanel !== 'himiya') mounted.get(active)?.remove();
+    if (active && !mounted.get(active)?.querySelector('iframe')) mounted.get(active)?.remove();
     active = panel;
     if (!panel || !(tab instanceof HTMLAnchorElement)) return;
     const host = mounted.get(panel);

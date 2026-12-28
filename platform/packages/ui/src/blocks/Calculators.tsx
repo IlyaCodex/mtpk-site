@@ -19,12 +19,13 @@ import { Metal } from './Metal.tsx';
 import { Induction } from './Induction.tsx';
 
 // У этих инструментов есть собственный адрес в базе. Форму подключаем при первом выборе вкладки.
-type ToolTab = { id: 'cooling' | 'ducts' | 'transformers' | 'chemistry'; hash: string; label: string; href: string };
+type ToolTab = { id: 'cooling' | 'ducts' | 'transformers' | 'chemistry' | 'metallurgy'; hash: string; label: string; href: string };
 type Tab = CalculatorsBlock['tabs'][number] | ToolTab;
 const cooling: ToolTab = { id: 'cooling', hash: 'ohlazhdenie', label: 'Градирни и чиллеры', href: '/kalkulyatory/raschet-chillera/' };
 const ducts: ToolTab = { id: 'ducts', hash: 'vozduhovody', label: 'Калькулятор воздуховодов', href: '/kalkulyatory/vozduhovody/' };
 const transformers: ToolTab = { id: 'transformers', hash: 'transformatory', label: 'Трансформаторы', href: '/kalkulyatory/podbor-transformatora/' };
 const chemistry: ToolTab = { id: 'chemistry', hash: 'himiya', label: 'Химический калькулятор', href: '/kalkulyatory/himicheskiy-kalkulyator/' };
+const metallurgy: ToolTab = { id: 'metallurgy', hash: 'metallurg', label: 'Калькулятор металлурга', href: '/kalkulyatory/#metallurg' };
 
 const symbols = {
   metal: 'M3 7 12 2l9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
@@ -279,7 +280,7 @@ export function Calculators({ block, ctx }: { block: CalculatorsBlock; ctx: Rend
   const metal = tabs.indexOf('metal');
   if (!standalone && metal !== -1) {
     tabs.splice(metal + 1, 0, cooling);
-    tabs.push(ducts, transformers, chemistry);
+    tabs.push(ducts, transformers, chemistry, metallurgy);
   }
   const props = extra(block.attrs, 'section');
   return (
@@ -355,13 +356,6 @@ export function Calculators({ block, ctx }: { block: CalculatorsBlock; ctx: Rend
                 );
               })}
             </div>
-            {metal !== -1 && (
-              <a href="/kalkulyatory/raschet-shihty/" className="calc__tab calc__charge" title="Расчёт шихты и присадок">
-                <ToolSymbol id="metallurgy" />
-                <span>Калькулятор металлурга</span>
-                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 13 13 3M4 3h9v9" /></svg>
-              </a>
-            )}
           </div>
         )}
         {tabs.map((tab, i) =>

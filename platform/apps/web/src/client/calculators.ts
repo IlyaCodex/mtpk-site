@@ -220,6 +220,13 @@ function initSection(section: HTMLElement) {
   const data = JSON.parse($('.calc__data', section)?.textContent || '{}') as { equipment?: Partial<Record<CalcId, Equipment[]>> };
   const tools = toolPanels(section);
   const tabs = $$<HTMLElement>('.calc__tabs > [role="tab"]', section);
+  const address = new URL(location.href);
+  if (address.searchParams.get('tool') === 'metallurg' && tabs.some(t => t.dataset.tab === 'metallurg')) {
+    const example = address.hash.slice(1);
+    address.searchParams.delete('tool');
+    address.hash = /^[-a-z0-9]+$/i.test(example) ? 'metallurg:' + example : 'metallurg';
+    history.replaceState(history.state, '', address);
+  }
   const panels = $$('.calc__panel[data-calc]', section);
   for (const p of panels) initPanel(p, data.equipment?.[p.dataset.calc as CalcId] ?? []);
 

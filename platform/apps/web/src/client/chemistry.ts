@@ -1,4 +1,5 @@
 import { calculationQueue } from './calculation-counter';
+import { bindCalculatorFrame } from './calculator-frame';
 
 /** У документа редакции 18 печать открывается после успешного вычисления.
  * Водный модуль делает это асинхронно, когда получен ответ от PHREEQC. */
@@ -38,19 +39,11 @@ function chemistryCounter(doc: Document) {
 export function initChemistry(root: HTMLElement) {
   const frame = root.querySelector<HTMLIFrameElement>('iframe[data-chemistry]');
   if (!frame) return;
-  let observer: ResizeObserver | undefined;
-  let observed: Document | undefined;
-  const resize = () => {
-    const body = frame.contentDocument?.body;
-    if (!body || observed === body.ownerDocument) return;
-    observer?.disconnect();
-    observed = body.ownerDocument;
-    chemistryCounter(body.ownerDocument);
-    observer = new ResizeObserver(() => {
-      if (frame.clientWidth) frame.style.height = Math.ceil(body.getBoundingClientRect().height + 4) + 'px';
-    });
-    observer.observe(body);
-  };
-  frame.addEventListener('load', resize);
-  resize();
+  const resources = root.querySelector('.chem-links');
+  if (resources) frame.after(resources);
+  bindCalculatorFrame(frame, 'chemistry', (doc) => {
+    const print = doc.getElementById('print');
+    if (print) doc.querySelector('.nav18')?.append(print);
+    chemistryCounter(doc);
+  });
 }

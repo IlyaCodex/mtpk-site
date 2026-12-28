@@ -86,6 +86,13 @@ export async function proxy(req: NextRequest) {
   // «Спасибо» без заявки (адрес набран, закладка, бот) — обычная страница «не найдена» с кодом 404
   if (pathname === '/spasibo/' && !thanksAllowed(req)) return NextResponse.rewrite(new URL('/404', req.url), { status: 404 });
 
+  // Фрагмент старой ссылки (#marki, #primer-shihty и др.) браузер
+  // переносит сам, если в адресе перенаправления нет своего фрагмента.
+  if (/^\/kalkulyatory\/raschet-shihty\/?$/i.test(decoded) && req.nextUrl.searchParams.get('embed') !== '1') {
+    const params = new URLSearchParams(search);
+    params.set('tool', 'metallurg');
+    return redirect('/kalkulyatory/?' + params, req);
+  }
   const target = transformerRedirect(decoded.toLowerCase(), search);
   if (target) return redirect(target, req);
   const s = await getState();
