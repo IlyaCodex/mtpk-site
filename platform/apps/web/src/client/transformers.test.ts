@@ -3,7 +3,7 @@ import test from 'node:test';
 import { transformerRequest } from './transformers.ts';
 import { transformerRedirect } from '../lib/transformer-redirects.ts';
 
-test('КТП передаёт DWG и комплект с количеством вложений, сохраняет параметры перехода', () => {
+test('Опросный лист передаёт DWG и комплект с количеством вложений', () => {
   const dwg = new File(['drawing'], 'чертёж.DWG');
   const pdf = new File(['test'], 'ТЗ.pdf');
   for (const batch of [[dwg], [pdf, dwg], Array(5).fill(pdf)]) {
@@ -12,7 +12,12 @@ test('КТП передаёт DWG и комплект с количеством 
     assert.equal(payload.getAll('files[]').length, batch.length);
     assert.equal(payload.has('file'), false);
   }
-  assert.equal(transformerRedirect('/products/transformatory/podbor/', '?power=630'), '/products/transformatory/ktp/?power=630#request');
+});
+
+test('Старые адреса заявок на КТП ведут к общей форме и сохраняют параметры', () => {
+  for (const slug of ['podbor', 'dokumenty', 'servis-i-zapchasti']) {
+    assert.equal(transformerRedirect('/products/transformatory/' + slug + '/', '?power=630'), '/products/transformatory/ktp/?power=630#leadgen');
+  }
   assert.equal(transformerRedirect('/products/transformatory/ktp/', ''), undefined);
 });
 

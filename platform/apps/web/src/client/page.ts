@@ -30,8 +30,10 @@ export function scrollToForm(section: Element | null, link?: HTMLElement): boole
   return true;
 }
 
-/** «Запросить цену»: название позиции — заголовок карточки или страницы товара. */
+/** У комплектаций на одной странице своё название для общей заявки. */
 function quoteName(btn: Element): string {
+  const variant = btn.getAttribute('data-quote-name')?.trim();
+  if (variant) return variant;
   const el = btn.closest('.pcard')?.querySelector('.pcard__title') ?? $('.phero__title');
   return el?.textContent?.replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim() ?? '';
 }

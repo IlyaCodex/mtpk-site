@@ -1,6 +1,8 @@
 import { appendAnalytics, getMarketing } from '@mtpk/ui/browser/marketing';
+import { addQuoteItem } from '@mtpk/ui/browser/quote-store';
 import { transferCalculation } from './calculator-card';
 import { $, $$ } from './dom';
+import { scrollToForm } from './page';
 
 /**
  * Опросный лист Tianhua собирает выбранную конфигурацию в одно описание.
@@ -48,8 +50,28 @@ function calculatorAddress(hash: string, search: string): string {
 
 /** У прежних ссылок из каталога и сохранённых подборов могут быть параметры в адресе. */
 function redirectLegacyTool(): void {
-  if (!legacyTarget.test(location.hash) || document.getElementById(location.hash.slice(1))) return;
-  location.replace(calculatorAddress(location.hash, location.search));
+  if (!location.hash || document.getElementById(location.hash.slice(1))) return;
+  if (legacyTarget.test(location.hash)) {
+    location.replace(calculatorAddress(location.hash, location.search));
+    return;
+  }
+  // Закладки на прежние шаги и опросный лист КТП ведут в общую форму.
+  if (location.pathname !== '/products/transformatory/ktp/' || !/^#(builder30|request|request-options|technical27)$/.test(location.hash)) return;
+  const product = new URLSearchParams(location.search).get('product');
+  const card = product && document.getElementById(product);
+  if (card && card.matches('.ktp-variant')) {
+    const name = card.querySelector<HTMLElement>('[data-quote-name]')?.dataset.quoteName;
+    if (name) addQuoteItem(name);
+  }
+  // При первой загрузке браузер сам прокручивает к якорю всей секции.
+  // На телефоне перед полями почти целый экран, поэтому ждём конца перехода.
+  const hash = location.hash;
+  const showForm = () => requestAnimationFrame(() => {
+    if (location.hash !== hash) return;
+    if (scrollToForm(document.getElementById('leadgen'))) history.replaceState(history.state, '', '#leadgen');
+  });
+  if (document.readyState === 'complete') showForm();
+  else window.addEventListener('load', showForm, { once: true });
 }
 
 /** Вкладки подбора. Прямые ссылки на сам расчёт и на его поля тоже открывают нужный режим. */
